@@ -26,6 +26,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Esercizi per tema dal database dei puzzle di Lichess (CC0): si riscaricano una volta al mese
+      - id: mese
+        run: echo "mese=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - id: cache-puzzle
+        uses: actions/cache@v4
+        with:
+          path: public/puzzle
+          key: puzzle-${{ steps.mese.outputs.mese }}-${{ hashFiles('scripts/puzzle-lichess.mjs', 'src/lib/impara/temi-lichess.json') }}
+      - name: Puzzle di Lichess per tema
+        if: steps.cache-puzzle.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: curl -fsSL --retry 3 https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | node scripts/puzzle-lichess.mjs public/puzzle
       - run: npm run build
         env:
           BASE_PATH: /scacchiera-personale/

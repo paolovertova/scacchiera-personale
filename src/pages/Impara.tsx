@@ -1,5 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowRight, BookOpen, Play } from 'lucide-react'
+import { ArrowRight, BookOpen, GraduationCap, Play, Puzzle } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { SceltaLivello } from '../components/impara/SceltaLivello'
+import { caricaIndice } from '../lib/impara/pacchetti'
+import { TEORIA, type LezioneTeoria } from '../lib/impara/teoria'
 import { Link } from 'react-router'
 import { Scacchiera } from '../components/board/Scacchiera'
 import { classiBottone } from '../components/ui/Bottone'
@@ -23,10 +27,14 @@ export default function Impara() {
   const conteggi = LEZIONI.map((l) => ({ l, miei: mieiPerLezione(l, temiPuzzle) }))
   const percorso = conteggi.filter((x) => x.miei > 0).sort((a, b) => b.miei - a.miei).slice(0, 3)
   const totaleMiei = temiPuzzle.length
+  const [indice, setIndice] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    void caricaIndice().then(setIndice)
+  }, [])
 
   return (
     <>
-      <IntestazionePagina titolo="Impara" sottotitolo="Lezioni brevi, esempi animati ed esercizi presi prima dalle tue partite." />
+      <IntestazionePagina titolo="Impara" sottotitolo="Teoria dei finali e del mediogioco, e centinaia di esercizi per tema al tuo livello." />
       <Card className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-3">
           <p className="text-[12px] font-semibold tracking-wide text-mut uppercase">Percorso consigliato</p>
@@ -57,7 +65,7 @@ export default function Impara() {
                 <span className="min-w-0 flex-1">
                   <b>{l.titolo}</b>
                   <br />
-                  <span className="text-[13px] text-mut">{miei ? `${miei} ${miei === 1 ? 'tuo puzzle' : 'tuoi puzzle'} con questo tema` : `${l.esercizi.length} esercizi`}</span>
+                  <span className="text-[13px] text-mut">{miei ? `${miei} ${miei === 1 ? 'tuo puzzle' : 'tuoi puzzle'} con questo tema` : (l.esercizi.length ? `${l.esercizi.length} esercizi` : 'Esercizi per tema da Lichess')}</span>
                 </span>
                 <ArrowRight className="size-4 text-mut" aria-hidden="true" />
               </Link>
@@ -66,31 +74,61 @@ export default function Impara() {
         </ol>
       </Card>
 
-      <h2 className="mt-8 mb-3 text-[20px] font-bold">Temi tattici e finali</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {conteggi.map(({ l, miei }) => {
-          const fatti = Math.min(l.esercizi.length, progressi?.get(chiaveProgressi(l.id)) ?? 0)
-          return (
-            <Link key={l.id} to={`/impara/${l.id}`} className="grid grid-cols-[84px_1fr] items-center gap-3.5 rounded-2xl border border-line bg-s1 p-3 shadow-card hover:border-acct/60">
-              <div className="pointer-events-none" aria-hidden="true">
-                <Scacchiera fen={l.esempio.fen} etichetta={l.titolo} conCoordinate={false} />
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold">{l.titolo}</p>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-mut">
-                  <span>
-                    {fatti}/{l.esercizi.length} esercizi
-                  </span>
-                  {miei > 0 && <span className="rounded-full bg-s2 px-2 py-0.5">{miei} dalle tue partite</span>}
-                </div>
-                <span className="mt-2 block h-1.5 rounded-full bg-s2">
-                  <span className="block h-full rounded-full bg-[var(--acct)]" style={{ width: `${(fatti / l.esercizi.length) * 100}%` }} />
-                </span>
-              </div>
-            </Link>
-          )
-        })}
+      <div className="mt-6">
+        <SceltaLivello />
       </div>
+
+      <Sezione titolo="Teoria dei finali" sottotitolo="Matti di base, opposizione, Lucena e Philidor: spiegati passo per passo, poi li giochi contro Stockfish.">
+        {TEORIA.filter((t) => t.gruppo === 'finali').map((t) => (
+          <SchedaTeoria key={t.id} t={t} />
+        ))}
+      </Sezione>
+
+      <Sezione titolo="Mediogioco: idee e piani" sottotitolo="Cosa fare quando l’apertura è finita e non ci sono tattiche immediate.">
+        {TEORIA.filter((t) => t.gruppo === 'mediogioco').map((t) => (
+          <SchedaTeoria key={t.id} t={t} />
+        ))}
+      </Sezione>
+
+      {(
+        [
+          ['tattica', 'Temi tattici', 'Centinaia di esercizi per tema, scelti al tuo livello.'],
+          ['matti', 'Matti e attacco al re', 'Dal matto in 1 al matto in 3, e come attaccare un re scoperto.'],
+          ['finali', 'Finali pratici', 'Esercizi di finale presi da partite vere.'],
+        ] as const
+      ).map(([gruppo, titolo, sottotitolo]) => (
+        <Sezione key={gruppo} titolo={titolo} sottotitolo={sottotitolo}>
+          {conteggi
+            .filter(({ l }) => l.gruppo === gruppo)
+            .map(({ l, miei }) => {
+              const totale = l.esercizi.length + (indice ? l.pacchetti.reduce((s, p) => s + (indice[p] ?? 0), 0) : 0)
+              const fatti = Math.min(totale, progressi?.get(chiaveProgressi(l.id)) ?? 0)
+              return (
+                <Link key={l.id} to={`/impara/${l.id}`} className="grid grid-cols-[84px_1fr] items-center gap-3.5 rounded-2xl border border-line bg-s1 p-3 shadow-card hover:border-acct/60">
+                  <div className="pointer-events-none" aria-hidden="true">
+                    {l.esempio ? (
+                      <Scacchiera fen={l.esempio.fen} etichetta={l.titolo} conCoordinate={false} />
+                    ) : (
+                      <span className="grid aspect-square place-items-center rounded-lg bg-s2 text-acct">
+                        <Puzzle className="size-8" />
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{l.titolo}</p>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-mut">
+                      <span>{totale ? `${fatti}/${totale} esercizi` : 'Esercizi da Lichess'}</span>
+                      {miei > 0 && <span className="rounded-full bg-s2 px-2 py-0.5">{miei} dalle tue partite</span>}
+                    </div>
+                    <span className="mt-2 block h-1.5 rounded-full bg-s2">
+                      <span className="block h-full rounded-full bg-[var(--acct)]" style={{ width: `${totale ? (fatti / totale) * 100 : 0}%` }} />
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+        </Sezione>
+      ))}
 
       <Card className="mt-8 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -105,5 +143,33 @@ export default function Impara() {
         </Link>
       </Card>
     </>
+  )
+}
+
+function Sezione({ titolo, sottotitolo, children }: { titolo: string; sottotitolo: string; children: ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="text-[20px] font-bold">{titolo}</h2>
+      <p className="mb-3 text-sm text-mut">{sottotitolo}</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</div>
+    </section>
+  )
+}
+
+function SchedaTeoria({ t }: { t: LezioneTeoria }) {
+  return (
+    <Link to={`/impara/teoria/${t.id}`} className="grid grid-cols-[84px_1fr] items-center gap-3.5 rounded-2xl border border-line bg-s1 p-3 shadow-card hover:border-acct/60">
+      <div className="pointer-events-none" aria-hidden="true">
+        <Scacchiera fen={t.passi[0].fen} etichetta={t.titolo} conCoordinate={false} />
+      </div>
+      <div className="min-w-0">
+        <p className="font-semibold">{t.titolo}</p>
+        <p className="mt-0.5 text-[13px] text-mut">{t.sottotitolo}</p>
+        <p className="mt-1.5 inline-flex items-center gap-1 text-[12px] text-mut">
+          <GraduationCap className="size-3.5" aria-hidden="true" /> {t.passi.length} {t.passi.length === 1 ? 'passo' : 'passi'}
+          {t.pratica ? ' · da giocare contro Stockfish' : ''}
+        </p>
+      </div>
+    </Link>
   )
 }

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Puzzle di Lichess: generati durante la pubblicazione (scripts/puzzle-lichess.mjs)
+public/puzzle

@@ -32,7 +32,17 @@ export default defineConfig({
           { src: 'icone/icona-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,wasm}', '**/*-latin-*.woff2'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm}', '**/*-latin-*.woff2'],
+        // gli esercizi di Lichess per tema: si scaricano quando servono e restano disponibili anche offline
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/puzzle/') && url.pathname.endsWith('.json'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'puzzle-lichess', expiration: { maxEntries: 60 } },
+          },
+        ],
+      },
     }),
   ],
   test: {

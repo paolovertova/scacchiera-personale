@@ -1,0 +1,6 @@
+[
+  "hangingPiece", "fork", "pin", "skewer", "discoveredAttack", "doubleCheck", "backRankMate", "deflection", "attraction",
+  "mateIn1", "mateIn2", "mateIn3", "smotheredMate", "trappedPiece", "capturingDefender", "interference", "clearance",
+  "xRayAttack", "intermezzo", "quietMove", "sacrifice", "defensiveMove", "exposedKing", "kingsideAttack", "advancedPawn",
+  "promotion", "zugzwang", "pawnEndgame", "rookEndgame", "queenEndgame", "bishopEndgame", "knightEndgame", "middlegame", "endgame"
+]

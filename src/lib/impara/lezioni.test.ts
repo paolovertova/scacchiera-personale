@@ -5,14 +5,20 @@ import { LEZIONI } from './lezioni'
 const gioca = (c: Chess, uci: string) => c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] })
 
 describe('lezioni', () => {
-  it('dieci lezioni, ognuna con almeno un esercizio', () => {
-    expect(LEZIONI).toHaveLength(10)
-    for (const l of LEZIONI) expect(l.esercizi.length, l.id).toBeGreaterThan(0)
+  it('ogni lezione ha esercizi propri o un pacchetto di Lichess, e id diversi', () => {
+    expect(LEZIONI.length).toBeGreaterThanOrEqual(25)
+    for (const l of LEZIONI) expect(l.esercizi.length + l.pacchetti.length, l.id).toBeGreaterThan(0)
+    expect(new Set(LEZIONI.map((l) => l.id)).size).toBe(LEZIONI.length)
+  })
+
+  it('i pacchetti usati esistono nell’elenco dei temi scaricati', async () => {
+    const temi = (await import('./temi-lichess.json')).default as string[]
+    for (const l of LEZIONI) for (const p of l.pacchetti) expect(temi, `${l.id} ${p}`).toContain(p)
   })
   for (const l of LEZIONI) {
     it(`${l.titolo}: esempio ed esercizi legali`, () => {
-      const c = new Chess(l.esempio.fen)
-      for (const [da, a] of l.esempio.mosse) expect(() => c.move({ from: da, to: a }), `${da}${a}`).not.toThrow()
+      const c = new Chess(l.esempio?.fen)
+      for (const [da, a] of l.esempio?.mosse ?? []) expect(() => c.move({ from: da, to: a }), `${da}${a}`).not.toThrow()
       for (const e of l.esercizi) {
         const p = new Chess(e.fen)
         expect(e.soluzione.length % 2, e.id).toBe(1)
