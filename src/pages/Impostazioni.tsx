@@ -43,7 +43,7 @@ export default function Impostazioni() {
   return (
     <>
       <IntestazionePagina titolo="Impostazioni" sottotitolo="Senza cloud tutto resta su questo dispositivo." />
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
         <Sezione titolo="Aspetto">
           <Riga etichetta="Tema">
             <Segmentato
@@ -93,7 +93,7 @@ export default function Impostazioni() {
           />
         </Sezione>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <Sezione titolo="Profili di gioco">
             <Campo id="nome" etichetta="Il tuo nome" valore={s.nome} onCambia={(v) => s.imposta('nome', v)} aiuto="Lo uso per salutarti nella pagina Oggi." />
             <Campo

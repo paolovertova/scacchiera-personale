@@ -59,10 +59,12 @@ export function Struttura() {
       {!concentrazione && <Sidebar />}
       <div className="min-w-0">
         {!concentrazione && <BarraSuperiore />}
-        <main id="contenuto" className={clsx('mx-auto w-full max-w-[1280px] px-[clamp(16px,3vw,40px)] pt-5 lg:pt-7', concentrazione ? 'pb-8' : 'pb-36 lg:pb-24')}>
+        <main id="contenuto" className={clsx('mx-auto w-full max-w-[1280px] px-[clamp(16px,3vw,40px)] pt-5 lg:pt-[calc(env(safe-area-inset-top)+28px)]', concentrazione ? 'pb-8' : 'pb-36 lg:pb-24')}>
           <Outlet />
         </main>
       </div>
+      {/* Su iPad la barra di stato (ora, batteria) è trasparente: una fascia copre il contenuto che scorre sotto */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-20 hidden h-[env(safe-area-inset-top)] bg-bg lg:block" />
       {!concentrazione && <BarraSchede />}
       {!concentrazione && <Assistente />}
       {concentrazione && (

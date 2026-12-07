@@ -14,7 +14,7 @@ const classiVoce = ({ isActive }: { isActive: boolean }) =>
 /** Barra laterale: solo icone su iPad in orizzontale (più spazio alla scacchiera), con i nomi sui computer. */
 export function Sidebar() {
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r border-line bg-s1 px-2.5 py-5.5 lg:flex xl:px-3.5">
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r border-line bg-s1 px-2.5 pt-[calc(env(safe-area-inset-top)+22px)] pb-5.5 lg:flex xl:px-3.5">
       <div className="flex items-center justify-center gap-2.5 pt-1 pb-5 font-titolo text-[17px] leading-tight font-bold xl:justify-start xl:px-2.5">
         <Logo />
         <span className="sr-only xl:not-sr-only">Scacchiera Personale</span>
