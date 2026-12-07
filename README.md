@@ -56,8 +56,8 @@ Per GitHub Pages la build usa `BASE_PATH=/scacchiera-personale/`; senza variabil
 4. **Impostazioni progetto → Le tue app → Web (`</>`)**: registra l'app e copia il blocco `firebaseConfig`.
 5. Nell'app: **Impostazioni → Cloud e sincronizzazione**, incolla il blocco, salva, poi «Crea l'account».
    Sull'altro dispositivo incolla lo stesso blocco e accedi con la stessa email.
-   In alternativa, su GitHub: **Settings → Secrets and variables → Actions → Variables**, crea `FIREBASE_CONFIG`
-   con il JSON della configurazione: la build lo include e non serve incollarlo.
+   Il progetto dell'app è già scritto in `src/lib/cloud/progetto.ts`: basta accedere. In alternativa si può usare la
+   variabile GitHub `FIREBASE_CONFIG` (JSON) o incollare un'altra configurazione in Impostazioni.
 6. Con «Chiedi l'accesso all'apertura» l'app mostra i dati solo dopo il login.
 
 La configurazione web di Firebase non è segreta: a proteggere i dati sono le regole (`utenti/{uid}` leggibile e

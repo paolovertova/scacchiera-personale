@@ -3,6 +3,7 @@ import type { Auth, User } from 'firebase/auth'
 import type { Firestore } from 'firebase/firestore'
 import type { TabellaSincronizzata } from '../../db/db'
 import type { DocRemoto, Remoto } from './sincronizza'
+import { PROGETTO_FIREBASE } from './progetto'
 
 /** I dati del progetto Firebase (Console → Impostazioni progetto → La tua app web). */
 export interface ConfigFirebase {
@@ -28,10 +29,11 @@ export function leggiConfig(): ConfigFirebase | null {
     try {
       return JSON.parse(env) as ConfigFirebase
     } catch {
-      return null
+      /* variabile rovinata: uso il progetto dell'app */
     }
   }
-  return null
+  // nei test niente progetto predefinito
+  return import.meta.env.MODE === 'test' ? null : PROGETTO_FIREBASE
 }
 
 /**
@@ -39,8 +41,21 @@ export function leggiConfig(): ConfigFirebase | null {
  * (`const firebaseConfig = { apiKey: "...", ... };`).
  */
 export function interpretaConfig(testo: string): ConfigFirebase | null {
-  const corpo = testo.slice(testo.indexOf('{'), testo.lastIndexOf('}') + 1)
-  if (!corpo) return null
+  // Il codice copiato da Firebase contiene anche "import { initializeApp }": parto dalla graffa dopo "firebaseConfig"
+  const nome = testo.indexOf('firebaseConfig')
+  const inizio = testo.indexOf('{', nome >= 0 ? nome : 0)
+  if (inizio < 0) return null
+  let livello = 0
+  let fine = -1
+  for (let i = inizio; i < testo.length; i++) {
+    if (testo[i] === '{') livello++
+    else if (testo[i] === '}' && --livello === 0) {
+      fine = i
+      break
+    }
+  }
+  if (fine < 0) return null
+  const corpo = testo.slice(inizio, fine + 1)
   let oggetto: Record<string, unknown>
   try {
     oggetto = JSON.parse(corpo)

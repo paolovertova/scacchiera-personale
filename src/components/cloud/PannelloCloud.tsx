@@ -117,14 +117,11 @@ export function PannelloCloud() {
           piccolo
           variante="trasparente"
           onClick={() => {
-            if (!confirm('Scollego questo dispositivo dal progetto Firebase? I dati restano qui.')) return
-            void cloud.esci().finally(() => {
-              salvaConfig(null)
-              location.reload()
-            })
+            if (!confirm('Vuoi usare un altro progetto Firebase su questo dispositivo? I dati restano qui.')) return
+            void cloud.esci().finally(() => setModifica(true))
           }}
         >
-          Cambia progetto Firebase
+          Usa un altro progetto Firebase
         </Bottone>
       </div>
     </>
