@@ -37,10 +37,26 @@ export function descriviContesto(c: ContestoAssistente | null, linee: Linea[] | 
   return righe.join('\n')
 }
 
-export class ErroreGemini extends Error {}
+export class ErroreGemini extends Error {
+  /** Codice HTTP della risposta, se Gemini ha risposto. */
+  readonly stato?: number
+  constructor(messaggio: string, stato?: number) {
+    super(messaggio)
+    this.stato = stato
+  }
+}
 
-/** Una domanda libera a Gemini, con il contesto della schermata e gli ultimi messaggi. */
-export async function chiediGemini(opz: {
+/** Se il modello scelto è sovraccarico o ha finito la quota, si prova il modello leggero. */
+export const MODELLI_RISERVA = ['gemini-flash-latest', 'gemini-flash-lite-latest']
+/** Errori passeggeri di Google (sovraccarico): vale la pena riprovare. */
+const PASSEGGERO = new Set([500, 502, 503, 504])
+const attendi = (ms: number, segnale?: AbortSignal) =>
+  new Promise<void>((ok) => {
+    const t = setTimeout(ok, ms)
+    segnale?.addEventListener('abort', () => (clearTimeout(t), ok()), { once: true })
+  })
+
+interface OpzioniDomanda {
   chiave: string
   modello?: string
   domanda: string
@@ -48,14 +64,42 @@ export async function chiediGemini(opz: {
   linee: Linea[] | null
   storia: Messaggio[]
   segnale?: AbortSignal
-}): Promise<string> {
+  /** Solo per i test: quanto aspettare prima di riprovare. */
+  pausaMs?: number
+}
+
+/**
+ * Una domanda libera a Gemini, con il contesto della schermata e gli ultimi messaggi.
+ * Se Google è sovraccarico (503) riprova, poi passa al modello leggero.
+ */
+export async function chiediGemini(opz: OpzioniDomanda): Promise<string> {
+  const modelli = [...new Set([opz.modello || MODELLO_PREDEFINITO, ...MODELLI_RISERVA])]
+  let ultimo: ErroreGemini | null = null
+  for (const modello of modelli) {
+    for (let tentativo = 0; tentativo < 2; tentativo++) {
+      try {
+        return await chiediUnaVolta(opz, modello)
+      } catch (e) {
+        if (!(e instanceof ErroreGemini) || opz.segnale?.aborted) throw e
+        // chiave sbagliata o senza connessione: inutile insistere
+        if (e.stato === undefined || e.stato === 400 || e.stato === 403) throw e
+        if (!ultimo || ultimo.stato === 404) ultimo = e
+        if (!PASSEGGERO.has(e.stato)) break // quota finita o modello inesistente: si passa al prossimo
+        if (tentativo === 0) await attendi(opz.pausaMs ?? 1500, opz.segnale)
+      }
+    }
+  }
+  throw ultimo ?? new ErroreGemini('Gemini non risponde: riprova più tardi.')
+}
+
+async function chiediUnaVolta(opz: OpzioniDomanda, modello: string): Promise<string> {
   const contents = [
     ...opz.storia.slice(-8).map((m) => ({ role: m.da === 'io' ? 'user' : 'model', parts: [{ text: m.testo }] })),
     { role: 'user', parts: [{ text: `[Cosa vedo sullo schermo]\n${descriviContesto(opz.contesto, opz.linee)}\n\n[La mia domanda]\n${opz.domanda}` }] },
   ]
   let r: Response
   try {
-    r = await fetch(`${BASE}/models/${encodeURIComponent(opz.modello || MODELLO_PREDEFINITO)}:generateContent`, {
+    r = await fetch(`${BASE}/models/${encodeURIComponent(modello)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': opz.chiave },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: ISTRUZIONI }] }, contents, generationConfig: { temperature: 0.6, maxOutputTokens: 2048 } }),
@@ -66,11 +110,13 @@ export async function chiediGemini(opz: {
   }
   if (!r.ok) {
     const corpo = await r.text().catch(() => '')
-    if (r.status === 400 && /API_KEY|API key/i.test(corpo)) throw new ErroreGemini('La chiave di Gemini non è valida: controllala in Impostazioni.')
-    if (r.status === 403) throw new ErroreGemini('La chiave di Gemini non ha accesso a questo modello.')
-    if (r.status === 404) throw new ErroreGemini('Il modello di Gemini indicato in Impostazioni non esiste più: prova «gemini-flash-latest».')
-    if (r.status === 429) throw new ErroreGemini('Hai finito le domande gratuite di Gemini per ora: riprova più tardi. Intanto uso le mie regole.')
-    throw new ErroreGemini(`Gemini ha risposto con un errore (${r.status}).`)
+    if (r.status === 400 && /API_KEY|API key/i.test(corpo)) throw new ErroreGemini('La chiave di Gemini non è valida: controllala in Impostazioni.', 400)
+    if (r.status === 403) throw new ErroreGemini('La chiave di Gemini non ha accesso a questo modello.', 403)
+    if (r.status === 404) throw new ErroreGemini('Il modello di Gemini indicato in Impostazioni non esiste più: prova «gemini-flash-latest».', 404)
+    if (r.status === 429) throw new ErroreGemini('Hai finito le domande gratuite di Gemini per ora: riprova più tardi. Intanto uso le mie regole.', 429)
+    if (r.status === 400) throw new ErroreGemini(`Gemini non ha capito la richiesta (400).`, 400)
+    if (PASSEGGERO.has(r.status)) throw new ErroreGemini('Gemini è sovraccarico in questo momento: riprova tra qualche minuto. Intanto uso le mie regole.', r.status)
+    throw new ErroreGemini(`Gemini ha risposto con un errore (${r.status}).`, r.status)
   }
   const dati = (await r.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] }
   const testo = dati.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text ?? '').join('').trim()
@@ -78,12 +124,26 @@ export async function chiediGemini(opz: {
   return testo
 }
 
-/** Controlla che la chiave funzioni. */
-export async function provaChiave(chiave: string, modello = MODELLO_PREDEFINITO): Promise<string | null> {
+export interface EsitoProva {
+  /** La chiave si può salvare. */
+  valida: boolean
+  messaggio: string
+}
+
+/**
+ * Controlla che la chiave funzioni. Se Google è solo sovraccarico o la quota è finita,
+ * la chiave è stata accettata: si salva lo stesso.
+ */
+export async function provaChiave(chiave: string, modello = MODELLO_PREDEFINITO, pausaMs?: number): Promise<EsitoProva> {
   try {
-    await chiediGemini({ chiave, modello, domanda: 'Rispondi solo: ok', contesto: null, linee: null, storia: [] })
-    return null
+    await chiediGemini({ chiave, modello, domanda: 'Rispondi solo: ok', contesto: null, linee: null, storia: [], pausaMs })
+    return { valida: true, messaggio: 'Funziona! Ora puoi scrivere a Franci qualsiasi domanda.' }
   } catch (e) {
-    return e instanceof Error ? e.message : 'Errore sconosciuto.'
+    if (e instanceof ErroreGemini && e.stato !== undefined && (PASSEGGERO.has(e.stato) || e.stato === 429))
+      return {
+        valida: true,
+        messaggio: 'Chiave salvata. Google in questo momento è sovraccarico: se Franci non risponde alle domande scritte, riprova tra qualche minuto.',
+      }
+    return { valida: false, messaggio: e instanceof Error ? e.message : 'Errore sconosciuto.' }
   }
 }

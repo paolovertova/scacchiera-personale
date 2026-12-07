@@ -20,11 +20,10 @@ export function PannelloAllenatore() {
     }
     setProvo(true)
     setEsito(null)
-    const errore = await provaChiave(k, s.modelloGemini || MODELLO_PREDEFINITO)
+    const esito = await provaChiave(k, s.modelloGemini || MODELLO_PREDEFINITO)
     setProvo(false)
-    if (errore) return setEsito(errore)
-    s.imposta('chiaveGemini', k)
-    setEsito('Funziona! Ora puoi scrivere a Franci qualsiasi domanda.')
+    if (esito.valida) s.imposta('chiaveGemini', k)
+    setEsito(esito.messaggio)
   }
 
   return (
