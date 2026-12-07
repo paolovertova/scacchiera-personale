@@ -76,8 +76,8 @@ export function Struttura() {
           <Outlet />
         </main>
       </div>
-      {/* Su iPad la barra di stato (ora, batteria) è trasparente: una fascia copre il contenuto che scorre sotto */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-20 hidden h-[env(safe-area-inset-top)] bg-bg lg:block" />
+      {/* Su iPhone e iPad la barra di stato (ora, batteria) è trasparente: una fascia copre il contenuto che scorre sotto */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-bg" />
       {!concentrazione && <BarraSchede />}
       {!concentrazione && <Assistente />}
       {concentrazione && (
