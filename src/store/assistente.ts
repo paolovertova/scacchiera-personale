@@ -1,0 +1,106 @@
+import { create } from 'zustand'
+import { useEffect } from 'react'
+import { db } from '../db/db'
+import type { ContestoAssistente } from '../lib/assistente/contesto'
+import { chiediGemini, ErroreGemini, MODELLO_PREDEFINITO, type Messaggio } from '../lib/assistente/gemini'
+import { rispostaRegole, type Valuta } from '../lib/assistente/rispondi'
+import { Motore } from '../lib/motore/motore'
+import type { Linea } from '../lib/motore/uci'
+import { NOMI_TEMI, type Tema } from '../lib/spiegazioni/spiega'
+import { useImpostazioni } from './impostazioni'
+
+interface StatoAssistente {
+  aperto: boolean
+  contesto: ContestoAssistente | null
+  messaggi: Messaggio[]
+  /** Frase detta di propria iniziativa, mostrata in un fumetto accanto al robot. */
+  fumetto: string | null
+  pensa: boolean
+  apri: (v?: boolean) => void
+  impostaContesto: (c: ContestoAssistente | null) => void
+  /** L'allenatore dice qualcosa di sua iniziativa (se nelle impostazioni può parlare da solo). */
+  dici: (testo: string) => void
+  chiudiFumetto: () => void
+  /** Una domanda pronta (id) o scritta liberamente (testo). */
+  chiedi: (domanda: { id?: string; testo: string }) => Promise<void>
+  svuota: () => void
+}
+
+// Un motore tutto suo: così non interrompe l'analisi o la partita contro Stockfish
+let motore: Motore | null = null
+const cache = new Map<string, Linea[]>()
+const valuta: Valuta = async (fen) => {
+  const giaFatto = cache.get(fen)
+  if (giaFatto) return giaFatto
+  motore ??= new Motore()
+  const r = await motore.cerca(fen, { profondita: 16, multipv: 2, tempo: 4000 })
+  const linee = r.valutazione.linee
+  // dal punto di vista del Bianco (come restituisce il motore)
+  if (cache.size > 50) cache.clear()
+  cache.set(fen, linee)
+  return linee
+}
+
+const temiDeboli = async () => {
+  const conteggi = new Map<string, number>()
+  for (const p of await db.puzzle.toArray()) for (const t of p.temi) conteggi.set(t, (conteggi.get(t) ?? 0) + 1)
+  return [...conteggi.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([t, quanti]) => ({ nome: NOMI_TEMI[t as Tema] ?? t, quanti }))
+}
+
+let timerFumetto: ReturnType<typeof setTimeout> | undefined
+
+export const useAssistente = create<StatoAssistente>()((set, get) => ({
+  aperto: false,
+  contesto: null,
+  messaggi: [],
+  fumetto: null,
+  pensa: false,
+  apri: (v) => set({ aperto: v ?? !get().aperto, fumetto: null }),
+  impostaContesto: (contesto) => set({ contesto }),
+  chiudiFumetto: () => set({ fumetto: null }),
+  svuota: () => set({ messaggi: [] }),
+  dici: (testo) => {
+    const imp = useImpostazioni.getState()
+    if (!imp.allenatore || !imp.allenatoreParla) return
+    const messaggi = [...get().messaggi, { da: 'alfio' as const, testo }].slice(-40)
+    if (get().aperto) return set({ messaggi })
+    set({ messaggi, fumetto: testo })
+    clearTimeout(timerFumetto)
+    timerFumetto = setTimeout(() => set({ fumetto: null }), Math.min(12000, 4000 + testo.length * 45))
+  },
+  chiedi: async ({ id, testo }) => {
+    if (get().pensa) return
+    const storia = get().messaggi
+    set({ messaggi: [...storia, { da: 'io', testo }], pensa: true })
+    const { chiaveGemini, modelloGemini } = useImpostazioni.getState()
+    const contesto = get().contesto
+    let risposta: string
+    try {
+      if (id) {
+        // domande pronte: rispondono le regole (veloci, gratis, senza Internet)
+        risposta = await rispostaRegole(id, contesto, valuta, temiDeboli, !!chiaveGemini)
+      } else if (chiaveGemini) {
+        const linee = contesto?.fen ? await valuta(contesto.fen).catch(() => null) : null
+        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloGemini || MODELLO_PREDEFINITO, domanda: testo, contesto, linee, storia })
+      } else {
+        risposta =
+          'Per rispondere a domande scritte liberamente mi serve una chiave gratuita di Google Gemini (Impostazioni → Allenatore). Intanto puoi usare le domande pronte qui sotto.'
+      }
+    } catch (e) {
+      risposta = e instanceof ErroreGemini ? e.message : 'Ops, qualcosa è andato storto. Riprova tra un attimo.'
+    }
+    set({ messaggi: [...get().messaggi, { da: 'alfio' as const, testo: risposta }].slice(-40), pensa: false })
+  },
+}))
+
+/** Una pagina dice all'allenatore cosa c'è sullo schermo; il contesto sparisce quando la pagina si chiude. */
+export function useContestoAssistente(c: ContestoAssistente | null | undefined) {
+  const chiave = JSON.stringify(c)
+  useEffect(() => {
+    if (c !== undefined) useAssistente.getState().impostaContesto(c)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiave])
+  useEffect(() => () => useAssistente.getState().impostaContesto(null), [])
+}

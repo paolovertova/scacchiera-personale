@@ -10,6 +10,7 @@ import { useMotoreLive } from '../hooks/useMotoreLive'
 import { valutaFinale } from '../lib/analisi/analizza'
 import { formattaValutazione, probBianco } from '../lib/analisi/valutazione'
 import { useMemo, useState } from 'react'
+import { useContestoAssistente } from '../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../components/board/Scacchiera'
 import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
 import { StrumentiDisegno } from '../components/board/StrumentiDisegno'
@@ -51,6 +52,7 @@ export default function ScacchieraLibera() {
   const fen = indice === 0 ? partenza : storia[indice - 1].fen
   const ultima = indice > 0 ? storia[indice - 1] : undefined
   const stato = useMemo(() => descriviStato(fen), [fen])
+  useContestoAssistente({ pagina: 'Scacchiera libera (analisi di una posizione)', fen })
   const live = useMotoreLive(analisiOn ? fen : null, 20)
   const linea0 = live.valutazione?.linee[0]
   const valLive = analisiOn ? (linea0 ? { cp: linea0.cp, mate: linea0.mate, migliore: linea0.pv[0] ?? null, linea: linea0.pv } : valutaFinale(fen)) : null

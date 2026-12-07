@@ -3,6 +3,7 @@ import { Minimize2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { preparaAudio } from '../../lib/audio/suoni'
+import { Assistente } from '../../components/assistente/Assistente'
 import { SchermataAccesso } from '../../components/cloud/SchermataAccesso'
 import { creaPuzzleMancanti } from '../../lib/puzzle/archivio'
 import { useCloud } from '../../store/cloud'
@@ -58,11 +59,12 @@ export function Struttura() {
       {!concentrazione && <Sidebar />}
       <div className="min-w-0">
         {!concentrazione && <BarraSuperiore />}
-        <main id="contenuto" className={clsx('mx-auto w-full max-w-[1280px] px-[clamp(16px,3vw,40px)] pt-5 lg:pt-7', concentrazione ? 'pb-8' : 'pb-28 lg:pb-16')}>
+        <main id="contenuto" className={clsx('mx-auto w-full max-w-[1280px] px-[clamp(16px,3vw,40px)] pt-5 lg:pt-7', concentrazione ? 'pb-8' : 'pb-36 lg:pb-24')}>
           <Outlet />
         </main>
       </div>
       {!concentrazione && <BarraSchede />}
+      {!concentrazione && <Assistente />}
       {concentrazione && (
         <button
           type="button"

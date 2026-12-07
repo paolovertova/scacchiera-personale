@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Pezzo } from '../components/board/Pezzo'
+import { PannelloAllenatore } from '../components/assistente/PannelloAllenatore'
 import { PannelloBackup } from '../components/cloud/PannelloBackup'
 import { PannelloCloud } from '../components/cloud/PannelloCloud'
 import { Bottone } from '../components/ui/Bottone'
@@ -9,7 +10,8 @@ import { Card } from '../components/ui/Card'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
 import { Interruttore } from '../components/ui/Interruttore'
 import { Segmentato } from '../components/ui/Segmentato'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
+import { useEffect } from 'react'
 import { suona } from '../lib/audio/suoni'
 import { useSincronizzazione } from '../store/sincronizzazione'
 import { limita, useImpostazioni, type SetPezzi, type TemaScacchiera } from '../store/impostazioni'
@@ -30,6 +32,13 @@ export default function Impostazioni() {
   const s = useImpostazioni()
   const sync = useSincronizzazione()
   const navigate = useNavigate()
+  const { hash } = useLocation()
+  // da «Aggiungi la chiave di Gemini»: porto la sezione in vista
+  useEffect(() => {
+    if (!hash) return
+    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+    return () => clearTimeout(t)
+  }, [hash])
 
   return (
     <>
@@ -139,6 +148,10 @@ export default function Impostazioni() {
             />
           </Sezione>
 
+          <Sezione titolo="Allenatore" id="allenatore">
+            <PannelloAllenatore />
+          </Sezione>
+
           <Sezione titolo="Cloud e sincronizzazione">
             <PannelloCloud />
           </Sezione>
@@ -157,9 +170,9 @@ export default function Impostazioni() {
   )
 }
 
-function Sezione({ titolo, children }: { titolo: string; children: ReactNode }) {
+function Sezione({ titolo, children, id }: { titolo: string; children: ReactNode; id?: string }) {
   return (
-    <Card>
+    <Card id={id} className="scroll-mt-20">
       <h2 className="mb-2 text-[17px] font-bold">{titolo}</h2>
       <div className="divide-y divide-line">{children}</div>
     </Card>

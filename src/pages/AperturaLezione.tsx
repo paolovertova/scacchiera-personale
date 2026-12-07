@@ -3,6 +3,8 @@ import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, CheckCircle2, Lightbulb, Pause, Play, RotateCcw, Swords, XCircle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAssistente, useContestoAssistente } from '../store/assistente'
+import type { Fatto } from '../lib/assistente/contesto'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
 import { Scacchiera, type PezzoPromozione } from '../components/board/Scacchiera'
@@ -33,6 +35,16 @@ function posizione(sans: string[], n: number) {
 }
 
 /** Lezione di un'apertura: le idee, la linea commentata, poi l'allenamento contro l'albero delle varianti. */
+/** Cosa sa Alfio di un'apertura: descrizione e idee. */
+function fattiApertura(a: Apertura): Fatto[] {
+  return [
+    { domanda: 'Spiegami questa apertura', testo: `${a.name} (${a.start}). ${a.desc}` },
+    { domanda: 'Quali sono le idee principali?', testo: a.ideas.map((x, i) => `${i + 1}. ${x}.`).join('\n') },
+  ]
+}
+
+const mosseItaliane = (sans: string[]) => sans.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}. ` : ''}${sanItaliano(m)}`).join(' ')
+
 export default function AperturaLezione() {
   const { id } = useParams()
   const a = APERTURE.find((x) => x.id === id)
@@ -52,6 +64,7 @@ function Lezione({ a }: { a: Apertura }) {
   }
   const ripassi = useLiveQuery(() => db.ripassiAperture.where('id').startsWith(`${a.id}:`).toArray(), [a.id])
   const imparate = new Set((ripassi ?? []).filter(imparata).map((r) => Number(r.id.split(':')[1])))
+  useContestoAssistente(passo === 'idee' ? { pagina: `Apertura: ${a.name}, le idee`, mioColore: a.side, fatti: fattiApertura(a) } : undefined)
 
   return (
     <>
@@ -128,6 +141,21 @@ function Linea({ a, v, passo, mossaIniziale, onPasso }: { a: Apertura; v: number
   }, [n, sans])
   const i = n - 1
   const mia = i >= 0 && (i % 2 === 0 ? 'w' : 'b') === a.side
+  useContestoAssistente(
+    passo === 'idee'
+      ? undefined
+      : {
+          pagina: `Apertura: ${a.name}, variante ${variante.name}, la linea commentata`,
+          fen,
+          mioColore: a.side,
+          mosse: mosseItaliane(sans.slice(0, n)),
+          fatti: [
+            ...(i >= 0 ? [{ domanda: 'Perché questa mossa?', testo: `${sanItaliano(sans[i])}: ${variante.c[i]}` }] : []),
+            ...(n < sans.length ? [{ domanda: 'Cosa viene dopo?', testo: `Ora si gioca ${sanItaliano(sans[n])}: ${variante.c[n]}` }] : []),
+            ...fattiApertura(a),
+          ],
+        },
+  )
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -224,6 +252,14 @@ function Allenamento({ a, v, onVariante }: { a: Apertura; v: number; onVariante:
   const { fen } = useMemo(() => posizione(s.giocate, s.giocate.length), [s.giocate])
   const turno = new Chess(fen).turn()
   const commento = s.giocate.length ? a.vars[s.variante].c[s.giocate.length - 1] : null
+  useContestoAssistente({
+    pagina: `Apertura: ${a.name}, allenamento sulla variante ${a.vars[s.variante].name}`,
+    fen,
+    mioColore: io,
+    segreto: s.esito !== 'finita',
+    mosse: mosseItaliane(s.giocate),
+    fatti: [...(commento ? [{ domanda: 'Perché l’ultima mossa?', testo: `${sanItaliano(s.giocate[s.giocate.length - 1])}: ${commento}` }] : []), ...fattiApertura(a)],
+  })
 
   // L'avversario risponde da solo quando tocca a lui (il timer si annulla solo se si ricomincia o si esce)
   useEffect(() => {
@@ -269,6 +305,9 @@ function Allenamento({ a, v, onVariante }: { a: Apertura; v: number; onVariante:
       return
     }
     suona('sbagliato')
+    // Alfio suggerisce l'idea della mossa attesa, senza dirla
+    const idea = a.vars[s.variante].c[s.giocate.length]
+    if (idea) useAssistente.getState().dici(`Ricorda l’idea di questa mossa: «${idea}»`)
     setS((x) => ({
       ...x,
       errori: x.errori + 1,

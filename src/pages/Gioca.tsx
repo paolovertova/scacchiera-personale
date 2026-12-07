@@ -15,6 +15,9 @@ import { suona, suonoMossa } from '../lib/audio/suoni'
 import { hashTesto } from '../lib/import/pgn'
 import { useCodaAnalisi } from '../store/codaAnalisi'
 import { useImpostazioni } from '../store/impostazioni'
+import { useAssistente, useContestoAssistente } from '../store/assistente'
+import { minacce } from '../lib/assistente/conoscenza'
+import { sanItaliano } from '../lib/chess/notazione'
 import { percorsoPartita } from '../components/partite/RigaPartita'
 
 type Livello = 'facile' | 'medio' | 'forte' | 'massimo'
@@ -138,6 +141,22 @@ function PartitaControMotore({ imp, onNuova }: { imp: Impostazione; onNuova: () 
   }, [fen, finita, tocca, imp.livello])
 
   useEffect(() => () => void (generazione.current++), [])
+
+  // Alfio guarda la partita: quando tocca a te ti avvisa delle minacce più gravi
+  useContestoAssistente({
+    pagina: `Partita di allenamento contro Stockfish (livello ${LIVELLI[imp.livello].nome.toLowerCase()})`,
+    fen,
+    mioColore: imp.colore,
+    mosse: storia.map((m, i) => `${i % 2 === 0 ? `${i / 2 + 1}. ` : ''}${sanItaliano(m.san)}`).join(' '),
+  })
+  useEffect(() => {
+    if (finita || !tocca || !storia.length) return
+    const t = setTimeout(() => {
+      const gravi = minacce(fen).filter((f) => /matto|forchetta|nessuno lo difende/.test(f) && !/(il|un) pedone/i.test(f))
+      if (gravi.length) useAssistente.getState().dici(gravi[0])
+    }, 600)
+    return () => clearTimeout(t)
+  }, [fen, finita, tocca, storia.length])
 
   function muovi(da: string, a: string, promozione?: PezzoPromozione) {
     const c = new Chess(fen)

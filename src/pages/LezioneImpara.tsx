@@ -2,6 +2,7 @@ import { Chess } from 'chess.js'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ArrowRight, CloudDownload, Pause, Play, RotateCcw, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { useContestoAssistente } from '../store/assistente'
 import { Link, useParams } from 'react-router'
 import { Scacchiera } from '../components/board/Scacchiera'
 import type { Forma } from '../lib/chess/disegno'
@@ -69,6 +70,11 @@ function Spiegazione({ l, onEsercizi }: { l: Lezione; onEsercizi: () => void }) 
     }
     return r
   }, [l])
+  useContestoAssistente({
+    pagina: `Lezione di tattica: ${l.titolo}`,
+    fen: passi[n]?.fen,
+    fatti: [{ domanda: 'Spiegami la lezione', testo: l.testo }],
+  })
   useEffect(() => {
     if (!va || passi.length < 2) return
     const t = setTimeout(() => setN((x) => (x + 1) % passi.length), n === passi.length - 1 ? 2600 : 1300)

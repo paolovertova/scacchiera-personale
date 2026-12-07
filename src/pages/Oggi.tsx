@@ -1,5 +1,6 @@
 import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { db, type Analisi } from '../db/db'
 import { riepilogoSettimana } from '../lib/statistiche/calcola'
@@ -9,6 +10,7 @@ import { Card } from '../components/ui/Card'
 import { Chip } from '../components/ui/Chip'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
 import { FASE_ATTUALE } from '../app/versione'
+import { useAssistente } from '../store/assistente'
 import { useImpostazioni } from '../store/impostazioni'
 
 const PASSI: { icona: typeof Download; titolo: string; testo: string; fase: number; link?: string }[] = [
@@ -37,6 +39,19 @@ export default function Oggi() {
     }),
     [],
   )
+
+  // Alfio saluta una volta al giorno (la prima volta si presenta)
+  useEffect(() => {
+    if (!puzzle) return
+    const oggi = new Date().toDateString()
+    const ultimo = localStorage.getItem('alfio-saluto')
+    if (ultimo === oggi) return
+    localStorage.setItem('alfio-saluto', oggi)
+    const chi = nome.split(' ')[0]
+    if (!ultimo) return useAssistente.getState().dici(`Ciao${chi ? ` ${chi}` : ''}, sono Alfio, il tuo allenatore! Toccami quando vuoi: ti spiego la posizione, le aperture e i tuoi errori.`)
+    const cose = [puzzle.oggi && `${Math.min(puzzle.oggi, perSessione)} puzzle`, puzzle.aperture && `${puzzle.aperture} ${puzzle.aperture === 1 ? 'apertura' : 'aperture'} da ripassare`].filter(Boolean)
+    useAssistente.getState().dici(`${saluto}${chi ? ` ${chi}` : ''}! ${cose.length ? `Oggi ti aspettano ${cose.join(' e ')}.` : 'Oggi sei in pari: gioca una partita e poi la rivediamo insieme.'}`)
+  }, [puzzle, nome, saluto, perSessione])
 
   return (
     <>

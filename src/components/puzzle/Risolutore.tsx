@@ -14,6 +14,8 @@ import { formattaData } from '../../lib/partite/formato'
 import { alternativaValida, eMatto } from '../../lib/puzzle/verifica'
 import { NOMI_TEMI, type Tema } from '../../lib/spiegazioni/spiega'
 import { lineaLeggibile } from '../revisione/PannelloMossa'
+import { indizio } from '../../lib/assistente/conoscenza'
+import { useAssistente, useContestoAssistente } from '../../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
 import { Bottone } from '../ui/Bottone'
 import { Card } from '../ui/Card'
@@ -58,6 +60,19 @@ export function Risolutore({
   const versione = useRef(0) // annulla le risposte in ritardo se il puzzle cambia
   const fenPasso = useRef(puzzle.fen) // posizione in cui tocca a me, al passo corrente
   const partita = useLiveQuery(() => db.partite.get(puzzle.partitaId), [puzzle.partitaId])
+  const temiNomi = puzzle.temi.map((t) => NOMI_TEMI[t as Tema] ?? t)
+  useContestoAssistente({
+    pagina: puzzle.partitaId ? 'Puzzle tratto da una tua partita' : 'Esercizio di una lezione di tattica',
+    fen,
+    mioColore: colore,
+    segreto: !['risolto', 'alternativa', 'mostrata'].includes(stato),
+    fatti: [
+      ...(temiNomi.length ? [{ domanda: 'Di che tema è?', testo: `Il tema di questo puzzle: ${temiNomi.join(', ').toLowerCase()}.` }] : []),
+      ...(puzzle.mossaGiocata
+        ? [{ domanda: 'Cosa avevo giocato?', testo: `In partita avevi giocato ${sanItaliano(sanDaUci(puzzle.fen, puzzle.mossaGiocata) ?? puzzle.mossaGiocata)}. Ora cerca la mossa giusta!` }]
+        : []),
+    ],
+  })
 
   useEffect(() => {
     versione.current++
@@ -138,6 +153,8 @@ export function Risolutore({
     }
     suona('sbagliato')
     esito.current.errori++
+    // al secondo errore Alfio dà un indizio, senza svelare la mossa
+    if (esito.current.errori === 2 && puzzle.soluzione[passo]) useAssistente.getState().dici(`Non mollare! ${indizio(fenPrima, puzzle.soluzione[passo])}`)
     setEvidenzia({ [m.to]: 'err' })
     setStato('sbagliata')
     // il pezzo torna indietro: si può subito riprovare

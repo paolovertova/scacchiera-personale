@@ -2,7 +2,7 @@ import { Chess } from 'chess.js'
 import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ExternalLink, Lightbulb, Maximize2, RefreshCw, Swords, Trash2 } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
 import { Scacchiera, type PezzoPromozione } from '../components/board/Scacchiera'
@@ -35,6 +35,8 @@ import type { Forma, Pennello } from '../lib/chess/disegno'
 import { risultatoPerMe } from '../lib/import/pgn'
 import { descriviCadenza, formattaData, formattaOrologio, fraseFinale, orologiAl } from '../lib/partite/formato'
 import { useInterfaccia } from '../store/interfaccia'
+import { useAssistente, useContestoAssistente } from '../store/assistente'
+import { INFO_CLASSI } from '../lib/analisi/riepilogo'
 
 /** Revisione della partita: analisi di Stockfish, varianti libere, Riprova e riepilogo. */
 export default function Partita() {
@@ -255,6 +257,41 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
     classificate && !variante && !riprova && indice > 0
       ? { casa: mosse[indice - 1].a, contenuto: <SimboloClasse classe={classificate[indice - 1].classe} /> }
       : undefined
+
+  // Alfio, l'allenatore: sa quale mossa stai guardando e perché era un errore
+  const erroreCorrente =
+    analisi && classificate && !variante && !riprova && indice > 0 && CLASSI_ERRORE.includes(classificate[indice - 1].classe)
+      ? spiegaSemimossa(mosse, analisi.posizioni, indice - 1)
+      : null
+  const mossaCorrente = indice > 0 ? `${numeroMossa(indice - 1)} ${sanItaliano(mosse[indice - 1].san)}` : null
+  useContestoAssistente({
+    pagina: `Revisione della partita ${partita.bianco} – ${partita.nero}${mossaCorrente && !variante ? `, dopo ${mossaCorrente}` : variante ? ', in una variante' : ''}`,
+    fen,
+    mioColore: partita.colore ?? undefined,
+    mosse: mosse
+      .slice(0, variante ? variante.base : indice)
+      .map((m, i) => `${i % 2 === 0 ? numeroMossa(i) + ' ' : ''}${sanItaliano(m.san)}`)
+      .join(' '),
+    fatti: [
+      ...(classificate && indice > 0 && !variante && !riprova
+        ? [{ testo: `La mossa ${mossaCorrente} è classificata come «${INFO_CLASSI[classificate[indice - 1].classe].nome}».` }]
+        : []),
+      ...(erroreCorrente && (erroreCorrente.frasi.length || erroreCorrente.consiglio)
+        ? [{ domanda: 'Perché è un errore?', testo: [...erroreCorrente.frasi, erroreCorrente.consiglio].filter(Boolean).join(' ') }]
+        : []),
+    ],
+  })
+  // Fermandoti su un tuo errore, Alfio te lo commenta (una volta per mossa)
+  const giaDetti = useRef(new Set<number>())
+  const dettoErrore = erroreCorrente?.frasi[0]
+  useEffect(() => {
+    if (!dettoErrore || !mieiErrori.includes(indice) || giaDetti.current.has(indice)) return
+    const t = setTimeout(() => {
+      giaDetti.current.add(indice)
+      useAssistente.getState().dici(dettoErrore)
+    }, 900)
+    return () => clearTimeout(t)
+  }, [dettoErrore, indice, mieiErrori])
 
   const turno = new Chess(fen).turn()
   const orologi = orologiAl(partita.orologio, variante || riprova ? (variante?.base ?? riprova!.semimossa) : indice, partita.tempoBase)

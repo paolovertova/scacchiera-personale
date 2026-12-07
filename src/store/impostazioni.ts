@@ -19,6 +19,11 @@ export interface Impostazioni {
   profondita: number
   puzzlePerSessione: number
   soloValutate: boolean
+  /** L'allenatore Alfio: compare, commenta da solo, chiave gratuita di Gemini per le domande libere. */
+  allenatore: boolean
+  allenatoreParla: boolean
+  chiaveGemini: string
+  modelloGemini: string
   /** Con il cloud attivo: chiede email e password all'apertura dell'app. */
   richiediAccesso: boolean
 }
@@ -37,6 +42,10 @@ export const PREDEFINITE: Impostazioni = {
   puzzlePerSessione: 10,
   soloValutate: false,
   richiediAccesso: false,
+  allenatore: true,
+  allenatoreParla: true,
+  chiaveGemini: '',
+  modelloGemini: '',
 }
 
 interface StatoImpostazioni extends Impostazioni {
