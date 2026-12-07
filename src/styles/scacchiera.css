@@ -1,0 +1,105 @@
+@import 'chessground/assets/chessground.base.css';
+@import 'chessground/assets/chessground.cburnett.css';
+
+/* Temi della scacchiera: case chiare (--sql) e scure (--sqd) */
+.tema-legno { --sql: #ecd9b9; --sqd: #b08661; }
+.tema-ghiaccio { --sql: #dee3e6; --sqd: #8ca2ad; }
+.tema-torneo { --sql: #eeeed2; --sqd: #769656; }
+.tema-ardesia { --sql: #c9ced4; --sqd: #5f6873; }
+
+.bh {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.35);
+  touch-action: none;
+}
+.bh .cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+.bh cg-board {
+  background: conic-gradient(var(--sqd) 0 25%, var(--sql) 0 50%, var(--sqd) 0 75%, var(--sql) 0) 0 0 / 25% 25%;
+}
+/* Coordinate dentro le case di bordo, colorate in contrasto con la casa su cui stanno */
+.bh .cg-wrap coords {
+  opacity: 1;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: clamp(8px, 1.6vw, 11px);
+  line-height: 1;
+  text-transform: none;
+}
+.bh .cg-wrap coords coord { padding: 2px 3px; transform: none; }
+.bh .cg-wrap coords.ranks { left: auto; right: 0; top: 0; height: 100%; width: auto; text-align: right; }
+.bh .cg-wrap coords.files { left: 0; bottom: 0; width: 100%; height: auto; text-align: left; align-items: flex-end; }
+.bh .cg-wrap coords.ranks coord:nth-child(odd),
+.bh .cg-wrap coords.files.black coord:nth-child(odd),
+.bh .cg-wrap coords.ranks.black coord:nth-child(even),
+.bh .cg-wrap coords.files:not(.black) coord:nth-child(even) { color: var(--sqd); }
+.bh .cg-wrap coords.ranks coord:nth-child(even),
+.bh .cg-wrap coords.files.black coord:nth-child(even),
+.bh .cg-wrap coords.ranks.black coord:nth-child(odd),
+.bh .cg-wrap coords.files:not(.black) coord:nth-child(odd) { color: var(--sql); }
+
+/* Evidenziazioni delle case */
+.bh cg-board square.last-move { background: rgb(255 214 0 / 0.38); }
+.bh cg-board square.selected { background: rgb(198 244 50 / 0.5); }
+.bh cg-board square.move-dest {
+  background: radial-gradient(rgb(20 26 0 / 0.32) 19%, transparent 21%);
+}
+.bh cg-board square.move-dest:hover { background: rgb(198 244 50 / 0.35); }
+.bh cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0 79%, rgb(20 26 0 / 0.32) 81%);
+}
+.bh cg-board square.check {
+  background: radial-gradient(ellipse at center, rgb(255 40 40 / 0.95) 0%, rgb(230 0 0 / 0.6) 30%, transparent 75%);
+}
+.bh cg-board square.err { background: rgb(255 77 79 / 0.55); }
+.bh cg-board square.good { background: rgb(127 191 63 / 0.55); }
+.bh cg-board square.hint { background: rgb(47 179 255 / 0.45); }
+
+/* Livello trasparente per disegnare frecce col dito senza muovere i pezzi */
+.strato-disegno {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: crosshair;
+  touch-action: none;
+}
+.bh.disegno { box-shadow: 0 0 0 3px var(--acct), 0 12px 34px rgb(0 0 0 / 0.35); }
+
+/* Scelta del pezzo di promozione */
+.promozione {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: rgb(0 0 0 / 0.55);
+  display: grid;
+  place-items: center;
+}
+.promozione .scelte {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: var(--s1);
+  border-radius: 14px;
+  box-shadow: var(--ombra);
+}
+.promozione button {
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 15vw, 76px);
+  height: clamp(52px, 15vw, 76px);
+  border-radius: 10px;
+  background: var(--s2);
+}
+.promozione button:hover,
+.promozione button:focus-visible { background-color: var(--s3); }
+
+/* Anteprima del tema nelle impostazioni */
+.anteprima-tema {
+  background: conic-gradient(var(--sqd) 0 25%, var(--sql) 0 50%, var(--sqd) 0 75%, var(--sql) 0) 0 0 / 50% 50%;
+}

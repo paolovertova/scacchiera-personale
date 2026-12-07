@@ -1,0 +1,37 @@
+import { lazy, Suspense, type ReactNode } from 'react'
+import { createHashRouter } from 'react-router'
+import { Struttura } from './layout/Struttura'
+import Oggi from '../pages/Oggi'
+
+// Le pagine meno usate si caricano solo quando servono
+const Partite = lazy(() => import('../pages/Partite'))
+const Puzzle = lazy(() => import('../pages/Puzzle'))
+const Aperture = lazy(() => import('../pages/Aperture'))
+const Impara = lazy(() => import('../pages/Impara'))
+const Statistiche = lazy(() => import('../pages/Statistiche'))
+const Impostazioni = lazy(() => import('../pages/Impostazioni'))
+const ScacchieraLibera = lazy(() => import('../pages/ScacchieraLibera'))
+const NonTrovata = lazy(() => import('../pages/NonTrovata'))
+
+const attesa = (el: ReactNode) => <Suspense fallback={<p className="py-10 text-center text-mut">Caricamento…</p>}>{el}</Suspense>
+
+/**
+ * Router con hash (#/partite): funziona su qualsiasi hosting statico (GitHub Pages, Firebase)
+ * senza regole di riscrittura degli indirizzi.
+ */
+export const router = createHashRouter([
+  {
+    element: <Struttura />,
+    children: [
+      { index: true, element: <Oggi /> },
+      { path: 'partite', element: attesa(<Partite />) },
+      { path: 'puzzle', element: attesa(<Puzzle />) },
+      { path: 'aperture', element: attesa(<Aperture />) },
+      { path: 'impara', element: attesa(<Impara />) },
+      { path: 'statistiche', element: attesa(<Statistiche />) },
+      { path: 'impostazioni', element: attesa(<Impostazioni />) },
+      { path: 'scacchiera', element: attesa(<ScacchieraLibera />) },
+      { path: '*', element: attesa(<NonTrovata />) },
+    ],
+  },
+])

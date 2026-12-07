@@ -1,0 +1,54 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type Tema = 'scuro' | 'chiaro' | 'sistema'
+export type TemaScacchiera = 'legno' | 'ghiaccio' | 'torneo' | 'ardesia'
+export type SetPezzi = 'cburnett' | 'merida' | 'chessnut'
+
+export interface Impostazioni {
+  tema: Tema
+  scacchiera: TemaScacchiera
+  pezzi: SetPezzi
+  suoni: boolean
+  animazioni: boolean
+  coordinate: boolean
+  usernameChessCom: string
+  usernameLichess: string
+  profondita: number
+  puzzlePerSessione: number
+  soloValutate: boolean
+}
+
+export const PREDEFINITE: Impostazioni = {
+  tema: 'scuro',
+  scacchiera: 'legno',
+  pezzi: 'cburnett',
+  suoni: true,
+  animazioni: true,
+  coordinate: true,
+  usernameChessCom: 'paoloxem',
+  usernameLichess: '',
+  profondita: 15,
+  puzzlePerSessione: 10,
+  soloValutate: false,
+}
+
+interface StatoImpostazioni extends Impostazioni {
+  imposta: <K extends keyof Impostazioni>(chiave: K, valore: Impostazioni[K]) => void
+  ripristina: () => void
+}
+
+/** Impostazioni dell'app, salvate nel localStorage del dispositivo. */
+export const useImpostazioni = create<StatoImpostazioni>()(
+  persist(
+    (set) => ({
+      ...PREDEFINITE,
+      imposta: (chiave, valore) => set({ [chiave]: valore } as Partial<Impostazioni>),
+      ripristina: () => set(PREDEFINITE),
+    }),
+    { name: 'scacchiera-impostazioni', version: 1 },
+  ),
+)
+
+/** Limiti ragionevoli per i valori numerici modificabili dall'utente. */
+export const limita = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v)))

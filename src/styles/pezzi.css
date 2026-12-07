@@ -1,0 +1,25 @@
+/* Set di pezzi alternativi. cburnett (predefinito) arriva dal CSS di chessground. */
+.pezzi-merida .cg-wrap piece.king.white { background-image: url('../assets/pezzi/merida/wK.svg'); }
+.pezzi-merida .cg-wrap piece.queen.white { background-image: url('../assets/pezzi/merida/wQ.svg'); }
+.pezzi-merida .cg-wrap piece.rook.white { background-image: url('../assets/pezzi/merida/wR.svg'); }
+.pezzi-merida .cg-wrap piece.bishop.white { background-image: url('../assets/pezzi/merida/wB.svg'); }
+.pezzi-merida .cg-wrap piece.knight.white { background-image: url('../assets/pezzi/merida/wN.svg'); }
+.pezzi-merida .cg-wrap piece.pawn.white { background-image: url('../assets/pezzi/merida/wP.svg'); }
+.pezzi-merida .cg-wrap piece.king.black { background-image: url('../assets/pezzi/merida/bK.svg'); }
+.pezzi-merida .cg-wrap piece.queen.black { background-image: url('../assets/pezzi/merida/bQ.svg'); }
+.pezzi-merida .cg-wrap piece.rook.black { background-image: url('../assets/pezzi/merida/bR.svg'); }
+.pezzi-merida .cg-wrap piece.bishop.black { background-image: url('../assets/pezzi/merida/bB.svg'); }
+.pezzi-merida .cg-wrap piece.knight.black { background-image: url('../assets/pezzi/merida/bN.svg'); }
+.pezzi-merida .cg-wrap piece.pawn.black { background-image: url('../assets/pezzi/merida/bP.svg'); }
+.pezzi-chessnut .cg-wrap piece.king.white { background-image: url('../assets/pezzi/chessnut/wK.svg'); }
+.pezzi-chessnut .cg-wrap piece.queen.white { background-image: url('../assets/pezzi/chessnut/wQ.svg'); }
+.pezzi-chessnut .cg-wrap piece.rook.white { background-image: url('../assets/pezzi/chessnut/wR.svg'); }
+.pezzi-chessnut .cg-wrap piece.bishop.white { background-image: url('../assets/pezzi/chessnut/wB.svg'); }
+.pezzi-chessnut .cg-wrap piece.knight.white { background-image: url('../assets/pezzi/chessnut/wN.svg'); }
+.pezzi-chessnut .cg-wrap piece.pawn.white { background-image: url('../assets/pezzi/chessnut/wP.svg'); }
+.pezzi-chessnut .cg-wrap piece.king.black { background-image: url('../assets/pezzi/chessnut/bK.svg'); }
+.pezzi-chessnut .cg-wrap piece.queen.black { background-image: url('../assets/pezzi/chessnut/bQ.svg'); }
+.pezzi-chessnut .cg-wrap piece.rook.black { background-image: url('../assets/pezzi/chessnut/bR.svg'); }
+.pezzi-chessnut .cg-wrap piece.bishop.black { background-image: url('../assets/pezzi/chessnut/bB.svg'); }
+.pezzi-chessnut .cg-wrap piece.knight.black { background-image: url('../assets/pezzi/chessnut/bN.svg'); }
+.pezzi-chessnut .cg-wrap piece.pawn.black { background-image: url('../assets/pezzi/chessnut/bP.svg'); }

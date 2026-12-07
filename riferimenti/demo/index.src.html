@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scacchiera Personale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.base.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chessground@9.2.1/assets/chessground.cburnett.css">
+<style>
+/* VOICE everyday learning tool, shipped-product polish, calm and focused
+   IDEA a coach's annotated scoresheet: your games, marked ?! ? ?? like a trainer would
+   PICTURE the board itself, large, with red/green arrows and the eval bar beside it
+   COLOUR graphite ground, chartreuse accent for actions, conventional annotation colours
+   TYPE Inter Tight for titles and numbers + Inter for text
+   LAYOUT sidebar + content on wide screens; top bar + bottom tabs on phone, board first */
+:root{color-scheme:dark;--bg:#0e1012;--s1:#16191c;--s2:#1e2226;--s3:#272c31;--line:#2a2f35;--ink:#eef0f2;--mut:#99a0a8;--acct:#c6f432;--sh:0 1px 0 #ffffff08;
+--acc:#c6f432;--acc-ink:#141a00;--bril:#2fb3ff;--great:#2bc4a0;--best:#7fbf3f;--exc:#8ac46a;--good:#9aa59a;--inac:#e9b62c;--mist:#ff9636;--blun:#ff4d4f;--miss:#ef6fa6;
+--sql:#ecd9b9;--sqd:#b08661;--r:16px}
+:root[data-theme=light]{--bg:#f3f2ee;--s1:#ffffff;--s2:#eae8e2;--s3:#dedbd3;--line:#d9d6cd;--ink:#15171a;--mut:#5b6068;--acct:#4b7400;--sh:0 1px 0 #0000000d;color-scheme:light}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--bg:#f3f2ee;--s1:#ffffff;--s2:#eae8e2;--s3:#dedbd3;--line:#d9d6cd;--ink:#15171a;--mut:#5b6068;--acct:#4b7400;--sh:0 1px 0 #0000000d;color-scheme:light}}
+:root[data-board=ghiaccio]{--sql:#dee3e6;--sqd:#8ca2ad}
+:root[data-board=torneo]{--sql:#eeeed2;--sqd:#769656}
+:root[data-board=ardesia]{--sql:#c9ced4;--sqd:#5f6873}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:22px}h3{font-size:17px}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:"Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+.side{position:sticky;top:0;height:100vh;height:100dvh;padding:22px 14px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;background:var(--s1)}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 20px;font:700 17px/1.1 "Inter Tight",sans-serif}
+.logo svg{flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--mut);text-decoration:none;font-weight:500;min-height:44px}
+.nav:hover{background:var(--s2);color:var(--ink)}
+.nav.on{background:var(--s2);color:var(--ink)}
+.nav.on svg{color:var(--acct)}
+.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.queue{margin-top:auto;padding:14px;border-radius:14px;background:var(--s2);font-size:13px}
+.bar{height:6px;border-radius:9px;background:var(--s3);overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;transition:width .4s}
+.top{display:none}
+.tabs{display:none}
+main{padding:28px clamp(16px,3vw,40px) 60px;max-width:1280px;width:100%;margin:0 auto}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:22px}
+.head p{margin-top:6px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh)}
+.grid{display:grid;gap:16px}
+.btn{color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-weight:600;font-size:15px;text-decoration:none;white-space:nowrap;transition:transform .12s,background .15s}
+.btn:hover{background:var(--s3)}.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
+.btn.pri:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn .ic{width:18px;height:18px}
+:focus-visible{outline:2px solid var(--acct);outline-offset:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:var(--s2);font-size:13px;font-weight:500;color:var(--mut);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--s2)}
+.seg button{border:0;background:transparent;min-height:36px;padding:0 14px;border-radius:9px;font-weight:500;color:var(--mut);font-size:14px}
+.seg button.on{background:var(--s1);color:var(--ink);box-shadow:0 1px 3px #0003}
+.tag{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:6px;font:700 12px/1 "Inter Tight",sans-serif;color:#fff}
+.t-blun{background:var(--blun)}.t-mist{background:var(--mist)}.t-inac{background:var(--inac);color:#2a2000}.t-great{background:var(--great)}.t-bril{background:var(--bril)}
+.c-blun{color:var(--blun)}.c-mist{color:var(--mist)}.c-inac{color:var(--inac)}.c-great{color:var(--great)}
+.small{font-size:13px}
+.lbl{font-size:13px;color:var(--mut);font-weight:500}
+.big{font:800 clamp(30px,4vw,40px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.sample{font-size:13px;color:var(--mut);margin-top:22px}
+/* scacchiera */
+.board{width:100%;aspect-ratio:1;border-radius:6px;overflow:hidden;position:relative}
+.board.cg-wrap{display:block}
+cg-board{background:conic-gradient(var(--sqd) 0 25%,var(--sql) 0 50%,var(--sqd) 0 75%,var(--sql) 0) 0 0/25% 25%}
+cg-board square.last-move{background:rgba(155,199,0,.38)}
+cg-board square.selected{background:rgba(20,85,30,.5)}
+cg-board square.move-dest{background:radial-gradient(rgba(20,85,30,.5) 19%,transparent 20%)}
+cg-board square.oc.move-dest{background:radial-gradient(transparent 0 79%,rgba(20,85,30,.35) 80%)}
+cg-board square.move-dest:hover{background:rgba(20,85,30,.3)}
+cg-board square.check{background:radial-gradient(ellipse at center,#f00 0,#e70000 25%,#a90000a0 89%,#9e000000 100%)}
+cg-board square.err{background:rgba(255,77,79,.5)}
+cg-board square.good{background:rgba(43,196,160,.5)}
+cg-board square.hint{background:rgba(47,179,255,.45)}
+.cg-wrap coords{position:absolute;display:flex;pointer-events:none;font:600 10px/1 Inter,sans-serif;user-select:none}
+.cg-wrap coords.ranks{flex-flow:column-reverse;top:1px;right:0;height:100%;width:12px}
+.cg-wrap coords.ranks.black{flex-flow:column}
+.cg-wrap coords.files{bottom:-1px;left:0;flex-flow:row;width:100%;height:16px;text-align:left}
+.cg-wrap coords.files.black{flex-flow:row-reverse}
+.cg-wrap coords coord{flex:1 1 auto;padding:1px 3px}
+.cg-wrap coords coord:nth-child(odd){color:var(--sql)}.cg-wrap coords coord:nth-child(even){color:var(--sqd)}
+.cg-wrap coords.files coord{color:var(--sqd)}.cg-wrap coords.files coord:nth-child(even){color:var(--sql)}
+.mini .cg-wrap coords{display:none}
+.nolib{display:grid;place-items:center;aspect-ratio:1;background:var(--s2);border-radius:6px;color:var(--mut);padding:20px;text-align:center}
+/* home */
+.today{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:center}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:800 19px "Inter Tight",sans-serif}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}
+.week span{display:grid;place-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.week i{width:30px;height:30px;border-radius:9px;background:var(--s2);display:grid;place-items:center}
+.week i.d{background:var(--acc)}.week i.t{outline:2px dashed var(--acct);outline-offset:-2px;background:transparent}
+.week i .ic{width:16px;height:16px;color:var(--acc-ink)}
+.hrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.split{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+.lasterr{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:start}
+.hbars{display:grid;gap:12px;margin-top:14px}
+.hb{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.hb .tr{height:10px;border-radius:9px;background:var(--s2);overflow:hidden}
+.hb .tr i{display:block;height:100%;border-radius:9px;background:var(--mut)}
+.hb.hb1 .tr i{background:var(--blun)}
+.hb b{text-align:right;font-weight:600}
+/* partite */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+.glist{display:grid;gap:8px}
+.game{display:grid;grid-template-columns:44px minmax(0,1.6fr) minmax(0,1.2fr) 86px 132px 24px;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--s1);border:1px solid var(--line);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+.game:hover{border-color:var(--mut)}
+.res{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:800 15px "Inter Tight",sans-serif}
+.res.v{background:color-mix(in srgb,var(--great) 22%,transparent);color:var(--great)}
+.res.p{background:color-mix(in srgb,var(--blun) 20%,transparent);color:var(--blun)}
+.res.x{background:var(--s2);color:var(--mut)}
+.opp{font-weight:600;display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:3px;border:1px solid var(--mut);flex:none}
+.dot.w{background:#f4f4f0}.dot.b{background:#222}
+.acc{text-align:right}.acc b{font:700 20px "Inter Tight",sans-serif}
+.errs{display:flex;gap:5px;justify-content:flex-end}
+.new{animation:pop .5s ease}
+@keyframes pop{from{opacity:0;transform:translateY(-8px)}}
+.empty{text-align:center;padding:56px 20px;display:grid;justify-items:center;gap:12px}
+.empty .art{width:120px;height:120px}
+/* partita */
+.gv{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:22px;align-items:start}
+.players{order:0}.bwrap{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;max-width:calc(100dvh - 190px);width:100%}
+.evbar{position:relative;border-radius:6px;overflow:hidden;background:#3a3d41}
+.evbar i{position:absolute;left:0;right:0;bottom:0;background:#f1f0ec;transition:height .35s cubic-bezier(.3,.7,.3,1)}
+.evbar span{position:absolute;left:0;right:0;font:700 10px/1 "Inter Tight",sans-serif;text-align:center;z-index:1}
+.ctrls{display:flex;gap:6px;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.ctrls .btn{padding:0 14px}
+.players{display:grid;gap:8px}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.moves{max-height:260px;overflow-y:auto;display:grid;grid-template-columns:42px 1fr 1fr;align-content:start;border-radius:12px;background:var(--s2);padding:6px;font-size:15px}
+.moves .n{color:var(--mut);padding:7px 0 7px 8px;font-size:13px}
+.mv{border:0;background:transparent;text-align:left;padding:7px 8px;border-radius:8px;display:flex;gap:6px;align-items:center;font-weight:500;min-height:36px}
+.mv:hover{background:var(--s3)}.mv.on{background:var(--acc);color:var(--acc-ink)}
+.mv sup{font:800 12px "Inter Tight",sans-serif;vertical-align:0}
+.mv.on sup{color:inherit}
+.expl{border-left:4px solid var(--blun)}
+.expl.k-mist{border-color:var(--mist)}.expl.k-inac{border-color:var(--inac)}.expl.k-great{border-color:var(--great)}.expl.k-none{border-color:var(--line)}
+.expl p+p{margin-top:8px}
+.graph{height:150px;margin-top:22px;cursor:crosshair;padding:0}
+.graph svg{border-radius:var(--r)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+/* puzzle */
+.pv{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+.pboard{max-width:calc(100dvh - 170px);width:100%;border-radius:8px;transition:box-shadow .25s}
+.pboard.ok{box-shadow:0 0 0 4px var(--great)}
+.pboard.no{box-shadow:0 0 0 4px var(--blun);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dots i{width:22px;height:8px;border-radius:9px;background:var(--s3)}
+.dots i.d{background:var(--great)}.dots i.x{background:var(--mist)}.dots i.c{background:var(--acc)}
+.fb{display:flex;align-items:center;gap:12px;padding:14px;border-radius:12px;background:var(--s2);font-weight:600;min-height:64px}
+.fb.ok{background:color-mix(in srgb,var(--great) 20%,var(--s1));color:var(--great)}
+.fb.no{background:color-mix(in srgb,var(--blun) 18%,var(--s1));color:var(--blun)}
+.turn{width:22px;height:22px;border-radius:6px;background:#f4f4f0;border:1px solid var(--mut);flex:none}
+.stack2{display:grid;gap:14px}
+/* impara */
+.path{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--s2)}
+.step b.k{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--s3);font:700 15px "Inter Tight",sans-serif}
+.step.cur b.k{background:var(--acc);color:var(--acc-ink)}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.les{display:grid;gap:10px;padding:12px;border-radius:var(--r);background:var(--s1);border:1px solid var(--line);text-align:left;transition:border-color .15s,transform .15s}
+.les:hover{border-color:var(--mut);transform:translateY(-2px)}
+.les .mini{pointer-events:none}
+.les .meta span{white-space:nowrap}.les .meta{flex-wrap:wrap;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line)}
+td.r,th.r{text-align:right}
+tr.worst td{background:color-mix(in srgb,var(--blun) 8%,transparent)}
+/* statistiche */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.kpi .d{font-size:13px;font-weight:600;margin-top:6px}
+.up{color:var(--great)}.dn{color:var(--blun)}
+.fig{position:relative;height:240px;margin-top:12px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:12px Inter,sans-serif;fill:var(--mut)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.phase{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.stk{height:150px;display:flex;flex-direction:column-reverse;border-radius:10px;overflow:hidden;background:var(--s2)}
+.stk i{display:block}
+/* impostazioni */
+.set{display:grid;gap:16px;max-width:760px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.row>div:first-child{flex:1 1 220px}
+input[type=text],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+textarea{width:100%;min-height:180px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.sw{position:relative;width:52px;height:32px;border-radius:99px;border:0;background:var(--s3);flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0005}
+.sw[aria-checked=true]{background:var(--acc)}.sw[aria-checked=true]::after{transform:translateX(20px)}
+.sw:disabled{opacity:.5}
+.themes{display:flex;gap:10px;flex-wrap:wrap}
+.th{border:2px solid transparent;border-radius:12px;padding:4px;background:transparent;display:grid;gap:4px;font-size:13px;justify-items:center}
+.th.on{border-color:var(--acct)}
+.th i{display:block;width:64px;height:64px;border-radius:8px}
+input[type=range]{accent-color:var(--acc);width:180px;height:32px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{min-width:2.4em;text-align:center}
+/* overlay */
+.ov{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:50;animation:fade .18s}
+@keyframes fade{from{opacity:0}}
+.modal{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--s1);border-radius:20px;padding:24px;border:1px solid var(--line)}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:60;animation:pop .25s;box-shadow:0 8px 30px #0005;max-width:calc(100% - 32px)}
+.les-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){.gv,.pv{grid-template-columns:minmax(0,1fr)}.bwrap,.pboard{max-width:620px;margin:0 auto}}
+@media (max-width:899px){
+.players{order:2}.pl{flex-wrap:wrap}
+.app{grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+.top{display:flex;position:sticky;top:0;z-index:20;align-items:center;justify-content:space-between;padding:10px max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top .logo{padding:0}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--mut)}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--s1) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs a{display:grid;justify-items:center;gap:3px;padding:8px 0 7px;font-size:11px;font-weight:500;color:var(--mut);text-decoration:none;min-height:56px}
+.tabs a.on{color:var(--acct)}
+main{padding:20px 16px 100px}
+.hrow{grid-template-columns:minmax(0,1fr)}
+.split,.path,.two,.les-body{grid-template-columns:minmax(0,1fr)}
+.game{grid-template-columns:44px minmax(0,1fr) auto;row-gap:6px}
+.game .op,.game .chev{display:none}
+.game .errs{grid-column:2/4;justify-content:flex-start}
+}
+@media (max-width:600px){
+.today{grid-template-columns:minmax(0,1fr)}
+.today .mini{max-width:260px;margin:0 auto;width:100%}
+.lasterr{grid-template-columns:110px minmax(0,1fr)}
+.hb{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) 2.6em}
+.modal{padding:18px}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}
+}
+
+:root{--br-green:#15781b;--br-red:#882020;--br-blue:#003088;--br-yellow:#e68f00}
+.bh{position:relative}
+.drawlayer{position:absolute;inset:0;z-index:20;touch-action:none;cursor:crosshair;border-radius:6px;box-shadow:inset 0 0 0 3px var(--bril)}
+.dtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:10px}
+.dhint{flex-basis:100%;text-align:center}
+.sw2{width:30px;height:30px;border-radius:50%;border:3px solid var(--s1);box-shadow:0 0 0 1px var(--line)}.sw2.on{box-shadow:0 0 0 2px var(--ink)}
+.t-best{background:var(--best)}.t-exc{background:var(--exc)}.t-good{background:var(--good)}.t-miss{background:var(--miss)}
+.c-best{color:var(--best)}.c-exc{color:var(--exc)}.c-good{color:var(--good)}.c-miss{color:var(--miss)}
+.expl.k-best,.expl.k-exc{border-color:var(--best)}.expl.k-good{border-color:var(--good)}.expl.k-miss{border-color:var(--miss)}.expl.k-blun{border-color:var(--blun)}.expl.k-var{border-color:var(--bril)}
+.tag.lg{min-width:40px;height:40px;border-radius:12px;font-size:16px}
+.chead{display:flex;gap:12px;align-items:center}
+.bestrow{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--best) 14%,transparent);margin-top:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts:empty{display:none}
+.sumtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;margin-bottom:12px}
+.sumtop .dot{display:inline-block;vertical-align:-1px}
+.sumgrid{display:grid;grid-template-columns:2.5em minmax(0,1fr) 2.5em;gap:2px 8px;align-items:center}
+.sl{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:5px 8px;border-radius:8px;text-align:left;font-size:14px;min-height:36px}
+.sl:hover{background:var(--s2)}
+.vmoves{display:flex;flex-wrap:wrap;gap:6px}
+.engbox{margin-top:12px;padding:12px;border-radius:10px;background:var(--s2);min-height:48px}
+.rep{display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.rep>div{flex:1 1 380px}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:var(--s2)}
+.steps3 button{border:0;background:transparent;border-radius:10px;min-height:44px;font-weight:600;color:var(--mut);display:flex;gap:8px;align-items:center;justify-content:center;font-size:14px}
+.steps3 button b{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--s3);font-size:12px}
+.steps3 button.on{background:var(--s1);color:var(--ink);box-shadow:0 1px 3px #0003}.steps3 button.on b{background:var(--acc);color:var(--acc-ink)}
+.ideas{margin:0;padding-left:20px;display:grid;gap:6px}
+.comment p{font-size:17px}
+@media (hover:none){.dhint.mouse{display:none}}
+@media (max-width:899px){.tabs{grid-template-columns:repeat(6,1fr)}.tabs a{font-size:10.5px}}
+
+.promo{display:flex;gap:8px;position:static}
+.promo button{width:72px;height:72px;border-radius:12px;border:1px solid var(--line);background:var(--sql);padding:4px}
+.promo piece{position:static!important;display:block;width:100%!important;height:100%!important;transform:none!important}
+.summary,.week7{display:flex;gap:14px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.summary>div:nth-child(2),.week7>div:nth-child(2){flex:1 1 300px}
+.week7{margin-bottom:0}
+.cs-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acct);flex:none}
+.hacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.devs{display:grid;gap:8px}
+.dev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--s2)}
+body.focus .side,body.focus .top,body.focus .tabs,body.focus .sample,body.focus .head p{display:none}
+body.focus .app{grid-template-columns:minmax(0,1fr)}
+body.focus main{padding-bottom:30px}
+body.focus .pboard{max-width:calc(100dvh - 120px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <div>
+    <header class="top" id="top"></header>
+    <main id="main"><p class="mut">Caricamento della scacchiera…</p></main>
+  </div>
+</div>
+<nav class="tabs" id="tabs"></nav>
+<script type="module">
+{
+/* ---------- librerie (scacchiera e regole) ---------- */
+let Chessground = null, Chess = null;
+try {
+  const [a, b] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/chessground@9.2.1/+esm'),
+    import('https://cdn.jsdelivr.net/npm/chess.js@1.4.0/+esm')]);
+  Chessground = a.Chessground; Chess = b.Chess;
+} catch (e) { console.warn('librerie non caricate', e); }
+
+/* ---------- icone ---------- */
+const P = {
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  games:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+  puzzle:'<path d="M19.4 7.9c0 .3.1.6.3.9l1.6 1.5a2.4 2.4 0 0 1 0 3.4l-1.6 1.6a1 1 0 0 1-.8.3c-.5-.1-.8-.5-1-.9a2.5 2.5 0 1 0-3.2 3.2c.4.2.9.5.9 1a1 1 0 0 1-.3.8l-1.6 1.6a2.4 2.4 0 0 1-3.4 0l-1.6-1.6a1 1 0 0 0-.9-.3c-.5.1-.8.5-1 1a2.5 2.5 0 1 1-3.2-3.2c.5-.2.9-.5 1-1a1 1 0 0 0-.3-.9l-1.6-1.6a2.4 2.4 0 0 1 0-3.4l1.6-1.5c.2-.3.6-.4.9-.3.5.1.9.5 1.1 1a2.5 2.5 0 1 0 3.2-3.3c-.5-.2-.9-.5-1-1 0-.4.1-.7.3-1l1.5-1.5a2.4 2.4 0 0 1 3.4 0l1.6 1.6c.2.2.6.3.9.3.5-.1.8-.5 1-1a2.5 2.5 0 1 1 3.2 3.2c-.4.2-.9.5-.9 1z"/>',
+  learn:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  stats:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  sync:'<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/>',
+  first:'<path d="m17 18-6-6 6-6M7 6v12"/>', prev:'<path d="m15 18-6-6 6-6"/>', next:'<path d="m9 18 6-6-6-6"/>', last:'<path d="m7 18 6-6-6-6M17 6v12"/>',
+  flip:'<path d="M7 4v16m0 0-3-3m3 3 3-3M17 20V4m0 0-3 3m3-3 3 3"/>',
+  bulb:'<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2v.3h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>',
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  play:'<path d="M7 4v16l13-8z"/>', target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>', check:'<path d="M20 6 9 17l-5-5"/>',
+  down:'<path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/>', up:'<path d="M12 21V9m-5 5 5-5 5 5M5 3h14"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>', spark:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
+  skip:'<path d="m5 4 10 8-10 8zM19 5v14"/>',
+  pen:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  pawn:'<circle cx="12" cy="6" r="3"/><path d="M9.5 10h5l1 7h-7zM6 21h12l-1-4H7z"/>'
+};
+const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const LOGO = '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="var(--acc)"/><path d="M8 8h7v7H8zM15 15h7v7h-7z" fill="var(--acc-ink)"/><circle cx="22" cy="8.5" r="3" fill="var(--blun)"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- impostazioni (salvate in locale) ---------- */
+const DEF = { theme:'dark', board:'legno', sound:true, anim:true, user:'paoloxem', lichess:'', depth:15, per:10, auto:true, rated:false };
+let S = { ...DEF };
+try { S = { ...DEF, ...JSON.parse(localStorage.getItem('sp-demo') || '{}') }; } catch (e) {}
+const save = () => { try { localStorage.setItem('sp-demo', JSON.stringify(S)); } catch (e) {} };
+const applyLook = () => {
+  const r = document.documentElement;
+  if (S.theme === 'sistema') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.theme);
+  r.setAttribute('data-board', S.board);
+};
+applyLook();
+
+/* ---------- suoni sintetizzati (nessun file) ---------- */
+let AC = null;
+addEventListener('pointerdown', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }, { once: true });
+function snd(kind) {
+  if (!S.sound || !AC) return;
+  try {
+    const seq = { move:[[300,.05,'triangle',.25]], cap:[[200,.07,'triangle',.35],[140,.06,'triangle',.25]], check:[[660,.07,'sine',.18],[880,.09,'sine',.18]],
+      ok:[[523,.09,'sine',.2],[659,.09,'sine',.2],[784,.16,'sine',.2]], bad:[[180,.18,'sawtooth',.08]] }[kind];
+    let t = AC.currentTime;
+    for (const [f, d, type, v] of seq) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); t += d * .8;
+    }
+  } catch (e) {}
+}
+
+/* ---------- dati della partita di esempio (analizzata con Stockfish, prof. 14, MultiPV 2) ---------- */
+const G = __GAME__;
+G.white = 'paoloxem'; G.wElo = 1412; G.black = 'lupo_di_mare'; G.bElo = 1398;
+const W = cp => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);   // formula di Lichess
+const IT = s => s.replace(/[KQRBN]/g, c => ({K:'R',Q:'D',R:'T',B:'A',N:'C'}[c]));
+const LAB = { great:['!','Ottima mossa'], best:['★','Mossa migliore'], exc:['✓','Eccellente'], good:['✓','Buona'], inac:['?!','Imprecisione'], mist:['?','Errore'], miss:['✕','Occasione mancata'], blun:['??','Errore grave'] };
+const NOTE = new Set(['great','inac','mist','miss','blun']);
+const N = G.san.length;
+const mvNo = i => `${(i >> 1) + 1}${i % 2 ? '…' : '.'}`;
+const CL = G.san.map((s, i) => {
+  const white = i % 2 === 0, b = W(G.cp[i]), a = W(G.cp[i + 1]);
+  const loss = Math.max(0, white ? b - a : a - b);
+  const isBest = s === (G.best[i] || '').split(' ')[0];
+  let c;
+  if (loss >= 30) c = 'blun'; else if (loss >= 20) c = 'mist'; else if (loss >= 10) c = 'inac';
+  else if (isBest) { const gap = G.alt[i] == null ? 0 : white ? b - W(G.alt[i]) : W(G.alt[i]) - b; c = gap >= 15 ? 'great' : 'best'; }
+  else c = loss < 3 ? 'exc' : 'good';
+  return { loss, c };
+});
+// occasione mancata: l'avversario ha appena sbagliato (>= 20 punti) e io non ne approfitto
+CL.forEach((x, i) => { if (i > 0 && (x.c === 'inac' || x.c === 'mist') && CL[i - 1].loss >= 20) x.c = 'miss'; });
+const accOf = side => {
+  const l = CL.filter((_, i) => i % 2 === side).map(x => Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * x.loss) - 3.1669)));
+  return l.reduce((a, b) => a + b, 0) / l.length;
+};
+const ACC = [accOf(0), accOf(1)];
+const cnt = (side, c) => CL.filter((x, i) => i % 2 === side && x.c === c).length;
+let FENS = [], MV = [], BEST = [];
+if (Chess) {
+  const g = new Chess(); FENS.push(g.fen());
+  for (const s of G.san) { const m = g.move(s); MV.push(m); FENS.push(g.fen()); }
+  BEST = G.best.map((line, i) => {
+    if (!line) return [];
+    const h = new Chess(FENS[i]); const out = [];
+    for (const s of line.split(' ')) { try { out.push(h.move(s)); } catch (e) { break; } }
+    return out;
+  });
+}
+const phaseOf = i => {
+  const f = (FENS[i] || '').split(' ')[0];
+  const pcs = (f.match(/[nbrqNBRQ]/g) || []).length;
+  return pcs <= 6 ? 'Finale' : i < 20 ? 'Apertura' : 'Mediogioco';
+};
+
+/* spiegazioni scritte a mano per le mosse chiave; il resto usa i template */
+const EXPL = {
+  14: { title:'Non hai ripreso il pezzo', themes:['Pezzo non ripreso','Materiale','Apertura'],
+    text:['Con 7…Axb1 l\'avversario ti ha preso il cavallo, ma il suo alfiere in b1 era a sua volta attaccabile. Giocando 8.Ac4 l\'hai lasciato scappare (8…Ag6) e sei rimasto con un pezzo in meno: circa 3 punti di materiale.',
+      'Meglio era 8.dxc6!: dopo 8…Cxc6 riprendi l\'alfiere con 9.Txb1 e la tua posizione resta più comoda.'],
+    extra:[{ orig:'b1', dest:'g6', brush:'yellow' }], line:['dxc6','Nxc6','Rxb1'], puzzle:0 },
+  25: { title:'L\'avversario ha sbagliato e tu hai punito', themes:['Re esposto','Occasione sfruttata'],
+    text:['13…Rd7?? porta il re al centro invece di riprendere l\'alfiere con 13…Rxf7.',
+      'Hai trovato subito la risposta migliore, 14.dxe5!: il cavallo in f6 viene attaccato e la valutazione passa da −2 a quasi +6.'] }
+};
+function explain(i) {
+  if (EXPL[i]) return EXPL[i];
+  const c = CL[i].c, mine = i % 2 === 0, b = BEST[i] || [], b0 = b[0];
+  const line = b.slice(0, 4).map(m => IT(m.san)).join(' ');
+  if (c === 'best') return { title: 'La prima scelta di Stockfish', themes: [phaseOf(i)], text: [mine ? 'Hai giocato esattamente la mossa del motore.' : 'L\'avversario ha giocato la mossa del motore.'] };
+  if (c === 'exc' || c === 'good') return { title: c === 'exc' ? 'Quasi perfetta' : 'Mossa giocabile', themes: [phaseOf(i)], text: [`Il motore preferiva ${IT(b0?.san || '—')}, ma la differenza è ${c === 'exc' ? 'minima' : 'piccola'} (${Math.round(CL[i].loss)} punti di probabilità).`] };
+  if (c === 'great') return { title: 'Ottima mossa', themes: [phaseOf(i)], text: ['Era l\'unica mossa che manteneva il vantaggio: la seconda scelta del motore valeva molto meno.'] };
+  if (c === 'miss') return { title: 'Occasione mancata', themes: ['Occasione mancata', phaseOf(i)], text: [`L'avversario aveva appena sbagliato con ${mvNo(i - 1)}${IT(G.san[i - 1])}: con ${IT(b0?.san || '—')} potevi approfittarne.`, `Linea: ${line}`], line: b.slice(0, 4).map(m => m.san) };
+  if (!mine) return { title: `L'avversario ha giocato un${c === 'inac' ? '\'' : ' '}${LAB[c][1].toLowerCase()}`, themes: [phaseOf(i)], text: [`Ha perso ${Math.round(CL[i].loss)} punti di probabilità di vittoria. La sua mossa migliore era ${b0 ? IT(b0.san) : '—'}.`] };
+  return { title: LAB[c][1], themes: [phaseOf(i)], text: [`Hai perso ${Math.round(CL[i].loss)} punti di probabilità di vittoria. La mossa migliore era ${IT(b0?.san || '—')}.`, `Linea: ${line}`], line: b.slice(0, 4).map(m => m.san) };
+}
+const fmtEv = cp => Math.abs(cp) < 5 ? '0.0' : Math.abs(cp) >= 1400 ? (cp > 0 ? '+M' : '−M') : (cp >= 0 ? '+' : '−') + (Math.abs(cp) / 100).toFixed(1);
+
+/* ---------- puzzle generati dagli errori (linee calcolate con Stockfish, prof. 18) ---------- */
+const PZ = [
+  { fen:'rn2kb1r/pp2pppp/2p2n2/3P4/3P4/1P2PN2/1P3PPP/RbB1KB1R w KQkq - 0 8', line:[['d5','c6'],['b8','c6'],['a1','b1']], ev:202, from:'contro lupo_di_mare · mossa 8', played:'Ac4', kind:'blun', themes:['Pezzo non ripreso','Apertura'], ply:14,
+    why:'L\'alfiere nero in b1 si poteva riprendere. Con 8.dxc6! apri la colonna, e dopo 8…Cxc6 9.Txb1 recuperi il pezzo.' },
+  { fen:'3r2k1/1q2b1p1/2b1p2p/4Pp2/P2r1P2/7P/1R2Q1PK/2B2R2 w - - 0 33', line:[['b2','b7']], ev:39, from:'contro arrocco_lungo · mossa 33', played:'Ae3', kind:'blun', themes:['Donna sulla colonna','Mediogioco'],
+    why:'La donna nera in b7 era sulla stessa colonna della tua torre. Txb7! la vince in cambio della torre e rimette la partita in equilibrio; dopo 33.Ae3 la tua posizione è crollata.' },
+  { fen:'2r4k/1p4pp/p2rp3/2n1n3/8/8/PPP1B1PP/3R1R1K w - - 0 24', line:[['d1','d6']], ev:539, from:'contro pedone_libero · mossa 24', played:'a3', kind:'blun', themes:['Pezzo libero','Mediogioco'],
+    why:'La torre nera in d6 non era difesa da nessun pezzo: Txd6 la vinceva gratis. Con 24.a3 l\'hai lasciata andare e l\'avversario ha preso l\'iniziativa.' }
+];
+
+/* ---------- lezioni ---------- */
+const LES = [
+  { id:'presa', t:'Pezzi in presa', mine:5, done:2, tot:6, fen:'4k3/8/8/3n4/8/8/8/3QK3 w - - 0 1', mv:[['d1','d5']], arrows:[],
+    txt:'Prima di ogni mossa chiediti: quali pezzi miei sono attaccati, e quali sono difesi? Un pezzo attaccato più volte di quante è difeso, o attaccato da un pezzo di valore minore, è in pericolo. Vale anche al contrario: controlla sempre se l\'avversario ha lasciato qualcosa di libero.' },
+  { id:'forchetta', t:'Forchetta', mine:3, done:0, tot:8, fen:'r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', mv:[['d5','c7'],['e8','e7'],['c7','a8']], arrows:[['c7','e8'],['c7','a8']],
+    txt:'Una forchetta è un attacco doppio: un solo pezzo minaccia due bersagli insieme. L\'avversario può salvarne uno solo. Il cavallo è il re delle forchette perché salta e attacca case che gli altri pezzi non vedono; cerca le case da cui tocca re e torre o re e donna.' },
+  { id:'inchiodatura', t:'Inchiodatura', mine:2, done:0, tot:8, fen:'4k3/8/2n5/8/3P4/8/8/4KB2 w - - 0 1', mv:[['f1','b5'],['e8','d7'],['d4','d5']], arrows:[['b5','e8']],
+    txt:'Un pezzo è inchiodato quando non può muoversi senza scoprire un pezzo più importante dietro di sé. Se dietro c\'è il re, non può muoversi affatto. Un pezzo inchiodato è un bersaglio: attaccalo di nuovo, magari con un pedone.' },
+  { id:'infilata', t:'Infilata', mine:1, done:0, tot:6, fen:'q3k3/8/8/8/8/8/8/4K2R w - - 0 1', mv:[['h1','h8'],['e8','d7'],['h8','a8']], arrows:[['h8','a8']],
+    txt:'L\'infilata è l\'inchiodatura al contrario: attacchi il pezzo più importante, che deve spostarsi, e catturi quello che stava dietro. Funziona con torri, alfieri e donna lungo linee e diagonali.' },
+  { id:'scoperta', t:'Attacco di scoperta', mine:1, done:0, tot:6, fen:'4k3/8/8/8/4q3/8/4B3/4R1K1 w - - 0 1', mv:[['e2','b5'],['e8','f8'],['e1','e4']], arrows:[['e1','e4']],
+    txt:'Muovi un pezzo e ne liberi un altro che stava dietro: due minacce in una mossa. Se il pezzo che si sposta dà anche scacco, è uno scacco di scoperta e l\'avversario quasi sempre perde materiale.' },
+  { id:'ottava', t:'Ottava traversa', mine:2, done:1, tot:6, fen:'6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1', mv:[['d1','d8']], arrows:[],
+    txt:'Se il tuo re ha arroccato e i pedoni davanti sono ancora fermi, non ha case di fuga. Una torre o una donna sull\'ultima traversa danno matto. Rimedio: una "luft", cioè spingi h3 (o h6) quando hai tempo.' },
+  { id:'deviazione', t:'Deviazione', mine:0, done:0, tot:6, fen:'3r2k1/5ppp/8/8/8/8/1Q3PPP/3R2K1 w - - 0 1', mv:[], arrows:[],
+    txt:'Un pezzo avversario sta facendo un lavoro importante (difende una casa o un altro pezzo). Lo costringi ad andarsene, di solito con una cattura o uno scacco, e il compito resta scoperto.' },
+  { id:'adescamento', t:'Adescamento', mine:0, done:0, tot:6, fen:'r4rk1/5ppp/8/8/8/5Q2/5PPP/2R3K1 w - - 0 1', mv:[], arrows:[],
+    txt:'Attiri un pezzo avversario, spesso il re, su una casa dove poi sarà colpito da una forchetta, un\'infilata o un matto. Di solito costa un sacrificio, che si ripaga subito dopo.' },
+  { id:'matti', t:'Matti tipici', mine:1, done:0, tot:10, fen:'6rk/5Npp/8/8/8/8/8/6K1 b - - 0 1', mv:[], arrows:[],
+    txt:'Alcuni schemi di matto tornano sempre: il matto del corridoio, il matto affogato del cavallo, il matto di Anastasia, il matto con donna e alfiere su h7. Riconoscerli ti fa vedere l\'attacco con mosse di anticipo.' },
+  { id:'finali', t:'Finali di re e pedoni', mine:1, done:0, tot:8, fen:'8/8/8/4k3/8/4K3/4P3/8 w - - 0 1', mv:[], arrows:[],
+    txt:'Nei finali il re diventa un pezzo d\'attacco: portalo al centro. Impara l\'opposizione (i re uno di fronte all\'altro, con una casa in mezzo) e la regola del quadrato per capire se un pedone si può fermare.' }
+];
+
+/* ---------- partite di esempio ---------- */
+let GAMES = [
+  { id:'g1', opp:'lupo_di_mare', elo:1398, col:'w', res:'v', how:'abbandono', tc:'Rapid · 10+0', date:'oggi', op:'Difesa Slava', acc:ACC[0], e:[cnt(0,'inac'), cnt(0,'mist'), cnt(0,'blun')], real:true },
+  { id:'g2', opp:'arrocco_lungo', elo:1431, col:'w', res:'p', how:'abbandono', tc:'Rapid · 10+0', date:'ieri', op:'Difesa Francese', acc:71.4, e:[3,2,1] },
+  { id:'g3', opp:'pedone_libero', elo:1376, col:'w', res:'p', how:'scacco matto', tc:'Rapid · 15+10', date:'3 dic', op:'Siciliana, Alapin', acc:68.9, e:[4,1,2] },
+  { id:'g4', opp:'cavallo_pazzo', elo:1288, col:'b', res:'v', how:'tempo', tc:'Blitz · 5+0', date:'2 dic', op:'Partita Italiana', acc:79.2, e:[2,1,0] },
+  { id:'g5', opp:'torre_di_pisa', elo:1305, col:'b', res:'x', how:'ripetizione', tc:'Blitz · 3+2', date:'1 dic', op:'Difesa Caro-Kann', acc:83.5, e:[1,0,0] },
+  { id:'g6', opp:'gambetto_re', elo:1442, col:'w', res:'v', how:'scacco matto', tc:'Rapid · 10+0', date:'29 nov', op:'Gambetto di Donna', acc:86.1, e:[2,0,0] },
+  { id:'g7', opp:'scacco_matto_92', elo:1419, col:'w', res:'p', how:'abbandono', tc:'Rapid · 10+0', date:'27 nov', op:'Difesa Slava', acc:64.0, e:[3,3,1] },
+  { id:'g8', opp:'alfiere_bianco', elo:1201, col:'b', res:'v', how:'abbandono', tc:'Bullet · 1+0', date:'26 nov', op:'Difesa Scandinava', acc:72.6, e:[5,1,1] }
+];
+
+/* ---------- motore di viste ---------- */
+let boards = [], cleanup = [], view = 'home';
+const VIEWS = [['home','Home','home'],['partite','Partite','games'],['puzzle','Puzzle','puzzle'],['aperture','Aperture','pawn'],['impara','Impara','learn'],['statistiche','Statistiche','stats']];
+const $ = s => document.querySelector(s);
+function makeBoard(el, cfg) {
+  if (!Chessground || !el) { if (el) el.outerHTML = '<div class="nolib">La scacchiera non si è caricata (serve la connessione la prima volta).</div>'; return null; }
+  const cg = Chessground(el, { coordinates: !el.closest('.mini'), animation: { enabled: S.anim, duration: 220 }, highlight: { lastMove: true, check: true }, ...cfg, drawable: { eraseOnClick: false, ...(cfg.drawable || {}) } });
+  const ro = new ResizeObserver(() => cg.redrawAll()); ro.observe(el);
+  boards.push(cg); cleanup.push(() => ro.disconnect());
+  return cg;
+}
+function dests(ch) {
+  const d = new Map();
+  for (const m of ch.moves({ verbose: true })) { if (!d.has(m.from)) d.set(m.from, []); d.get(m.from).push(m.to); }
+  return d;
+}
+function focusBtn() {
+  const b = $('#fx'); if (!b) return;
+  const upd = () => b.innerHTML = `${ic('eye')}${document.body.classList.contains('focus') ? 'Esci dalla concentrazione' : 'Concentrazione'}`;
+  b.onclick = () => { document.body.classList.toggle('focus'); upd(); window.dispatchEvent(new Event('resize')); }; upd();
+}
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.append(t);
+  setTimeout(() => t.remove(), 2600);
+}
+function shell() {
+  const navs = VIEWS.concat([['impostazioni','Impostazioni','gear']]);
+  $('#side').innerHTML = `<div class="logo">${LOGO}<span>Scacchiera<br>Personale</span></div>` +
+    navs.map(([id, t, i]) => `<a class="nav" href="#${id}" data-v="${id}">${ic(i)}${t}</a>`).join('') +
+    `<div class="queue"><div style="display:flex;justify-content:space-between"><b>Analisi in corso</b><span class="num" id="qn">2 in coda</span></div><div class="bar"><i id="qb" style="width:35%"></i></div><p class="mut small" style="margin-top:8px">Stockfish · profondità ${S.depth}</p></div>`;
+  $('#top').innerHTML = `<div class="logo">${LOGO}<span id="ttl">Home</span></div><a class="iconbtn" href="#impostazioni" aria-label="Impostazioni">${ic('gear')}</a>`;
+  $('#tabs').innerHTML = VIEWS.map(([id, t, i]) => `<a href="#${id}" data-v="${id}">${ic(i)}${t}</a>`).join('');
+}
+function route() {
+  const h = location.hash.slice(1);
+  view = ['home','partite','partita','puzzle','aperture','apertura','impara','statistiche','impostazioni'].includes(h) ? h : 'home';
+  boards.forEach(b => b.destroy()); boards = []; cleanup.forEach(f => f()); cleanup = []; document.body.classList.remove('focus'); PLAY = null;
+  document.querySelectorAll('[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === view || (view === 'partita' && a.dataset.v === 'partite') || (view === 'apertura' && a.dataset.v === 'aperture')));
+  const titles = { home:'Home', partite:'Partite', partita:'Revisione', puzzle:'Puzzle', aperture:'Aperture', apertura:'Aperture', impara:'Impara', statistiche:'Statistiche', impostazioni:'Impostazioni' };
+  const tt = $('#ttl'); if (tt) tt.textContent = titles[view];
+  ({ home, partite, partita, puzzle, aperture, apertura, impara, statistiche, impostazioni })[view]();
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+/* ---------- HOME ---------- */
+function home() {
+  const h = new Date().getHours();
+  const hi = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>${hi}, ${esc(S.user)}</h1><p class="mut">Ultima sincronizzazione oggi alle 18:40 · 1 partita nuova analizzata</p></div>
+  <a class="btn" href="#partite">${ic('sync')}Sincronizza</a></div>
+  <div class="grid">
+    <section class="card today">
+      <div class="mini"><div class="board" id="hb"></div></div>
+      <div class="stack2">
+        <div style="display:flex;gap:16px;align-items:center">
+          <div class="ring"><svg width="76" height="76"><circle cx="38" cy="38" r="32" fill="none" stroke="var(--s3)" stroke-width="8"/><circle cx="38" cy="38" r="32" fill="none" stroke="var(--acc)" stroke-width="8" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="181"/></svg><b>1/${S.per}</b></div>
+          <div><h2>Sessione di oggi</h2><p class="mut">${S.per} puzzle dai tuoi errori · circa 12 minuti</p></div>
+        </div>
+        <div class="chips"><span class="chip">4 ripassi in scadenza</span><span class="chip">${S.per - 4} nuovi</span><span class="chip">Pezzi in presa</span><span class="chip">2 varianti di apertura da ripassare</span></div>
+        <p>Il primo puzzle viene dalla partita di oggi contro <b>lupo_di_mare</b>: trova la mossa che hai mancato alla mossa 8.</p>
+        <div><a class="btn pri" href="#puzzle">${ic('play')}Inizia la sessione</a></div>
+      </div>
+    </section>
+    <div class="hrow">
+      <section class="card"><div class="lbl">Serie di giorni</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span class="big num">7</span><span class="mut">giorni di fila · record 12</span></div>
+        <div class="week">${['L','M','M','G','V','S','D'].map((d, i) => `<span><i class="${i < 6 ? 'd' : 't'}">${i < 6 ? ic('check') : ''}</i>${d}</span>`).join('')}</div>
+      </section>
+      <section class="card"><div class="lbl">Precisione media · ultime 20 partite</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span class="big num">76,8%</span><span class="up small" style="font-weight:600">+2,1</span></div>
+        <div class="fig" id="spark" style="height:64px"></div>
+      </section>
+      <section class="card"><div class="lbl">Puzzle risolti al primo tentativo</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><span class="big num">64%</span><span class="mut">su 112 puzzle</span></div>
+        <div class="bar" style="height:10px;margin-top:18px"><i style="width:64%;background:var(--great)"></i></div>
+        <p class="mut small" style="margin-top:10px">23 puzzle già imparati: non torneranno per un mese.</p>
+      </section>
+    </div>
+    <section class="card week7"><div class="cs-ico">${ic('spark')}</div><div><div class="lbl">La tua settimana</div>
+      <p style="margin-top:4px"><b>Meglio:</b> precisione in rapid salita a 79% (+3) e nessun errore grave in apertura. <b>Da sistemare:</b> 3 pezzi lasciati in presa, tutti con meno di un minuto sull'orologio. <b>Questa settimana:</b> lezione sui pezzi in presa e 2 varianti della Caro-Kann.</p></div></section>
+    <div class="split">
+      <section class="card"><div class="lbl">Ultimo errore</div>
+        <div class="lasterr" style="margin-top:12px"><div class="mini"><div class="board" id="lb"></div></div>
+        <div class="stack2"><div style="display:flex;gap:8px;align-items:center"><span class="tag t-blun">??</span><b>8.Ac4 contro lupo_di_mare</b></div>
+        <p class="mut">Non hai ripreso l'alfiere in b1: con 8.dxc6! e poi Txb1 recuperavi il pezzo.</p>
+        <div><a class="btn sm" href="#partita">Rivedi la mossa ${ic('arrow')}</a></div></div></div>
+      </section>
+      <section class="card"><div class="lbl">Su cosa lavorare</div>
+        <h3 style="margin-top:8px">Il 38% dei tuoi errori gravi sono pezzi lasciati in presa</h3>
+        <div class="hbars">${[['Pezzi in presa',38],['Forchetta',21],['Ottava traversa',14],['Inchiodatura',11]].map(([t, v], i) => `<div class="hb ${i ? '' : 'hb1'}"><span>${t}</span><span class="tr"><i style="width:${v / 38 * 100}%"></i></span><b class="num">${v}%</b></div>`).join('')}</div>
+        <div style="margin-top:16px"><a class="btn sm" href="#impara">Vai alla lezione ${ic('arrow')}</a></div>
+      </section>
+    </div>
+  </div>
+  <p class="sample">Demo: le partite, le statistiche e i nomi degli avversari sono dati di esempio. Valutazioni e mosse migliori sono state calcolate davvero con Stockfish.</p>`;
+  makeBoard($('#hb'), { fen: PZ[0].fen, viewOnly: true });
+  makeBoard($('#lb'), { fen: FENS[14] || PZ[0].fen, viewOnly: true, drawable: { autoShapes: [{ orig:'f1', dest:'c4', brush:'red' }, { orig:'d5', dest:'c6', brush:'green' }] } });
+  lineChart($('#spark'), [{ d: series(20, 71, 3, 5), c: 'var(--acct)' }], { spark: true });
+}
+
+/* ---------- PARTITE ---------- */
+let filt = 'Tutte';
+function partite() {
+  const list = GAMES.filter(g => filt === 'Tutte' || g.tc.startsWith(filt));
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>Partite</h1><p class="mut">${GAMES.length} partite · Chess.com: ${esc(S.user)}</p></div>
+  <div class="chips"><button class="btn" id="paste">${ic('paste')}Incolla PGN</button><button class="btn pri" id="sync">${ic('sync')}Sincronizza</button></div></div>
+  <div class="toolbar"><div class="seg" id="seg">${['Tutte','Bullet','Blitz','Rapid','Daily'].map(f => `<button class="${f === filt ? 'on' : ''}">${f}</button>`).join('')}</div>
+  <span class="mut small">Ultimi 3 mesi · ${S.rated ? 'solo valutate' : 'valutate e amichevoli'}</span></div>
+  <div class="glist" id="gl">${list.length ? list.map(row).join('') : `<div class="card empty"><svg class="art" viewBox="0 0 120 120"><rect x="20" y="20" width="80" height="80" rx="10" fill="var(--s2)"/><path d="M20 40h80M20 60h80M20 80h80M40 20v80M60 20v80M80 20v80" stroke="var(--line)" stroke-width="2"/><circle cx="88" cy="32" r="14" fill="var(--acc)"/><path d="M82 32h12M88 26v12" stroke="var(--acc-ink)" stroke-width="3" stroke-linecap="round"/></svg><h3>Nessuna partita ${filt.toLowerCase()} ancora</h3><p class="mut">Sincronizza da Chess.com o incolla un PGN per cominciare.</p></div>`}</div>
+  <p class="sample">Demo: tocca la prima partita per vedere l'analisi completa. Sincronizza e Incolla PGN sono simulati qui; nell'app vera scaricano da Chess.com.</p>`;
+  $('#seg').onclick = e => { if (e.target.tagName === 'BUTTON') { filt = e.target.textContent; partite(); } };
+  $('#sync').onclick = fakeSync;
+  $('#paste').onclick = pasteModal;
+}
+function row(g) {
+  const r = { v:['V','Vittoria'], p:['S','Sconfitta'], x:['½','Patta'] }[g.res];
+  return `<a class="game ${g.fresh ? 'new' : ''}" href="${g.real ? '#partita' : '#partite'}" data-id="${g.id}">
+    <span class="res ${g.res}" title="${r[1]}">${r[0]}</span>
+    <span><span class="opp"><i class="dot ${g.col === 'w' ? 'b' : 'w'}" title="L'avversario giocava col ${g.col === 'w' ? 'Nero' : 'Bianco'}"></i>${esc(g.opp)} <span class="mut num" style="font-weight:400">${g.elo}</span></span>
+    <span class="mut small">${r[1]} per ${g.how} · ${g.tc} · ${g.date}</span></span>
+    <span class="op mut small">${g.op}</span>
+    <span class="acc">${g.queued ? '<span class="mut small">In coda</span>' : `<b class="num">${g.acc.toFixed(1).replace('.', ',')}%</b><br><span class="mut small">precisione</span>`}</span>
+    <span class="errs">${g.queued ? '' : `<span class="tag t-inac" title="Imprecisioni">${g.e[0]}</span><span class="tag t-mist" title="Errori">${g.e[1]}</span><span class="tag t-blun" title="Errori gravi">${g.e[2]}</span>`}</span>
+    <span class="chev mut">${ic('next')}</span></a>`;
+}
+function fakeSync() {
+  const b = $('#sync'); b.disabled = true;
+  const steps = ['Leggo gli archivi di Chess.com…', 'Archivio dicembre 2026…', 'Controllo i doppioni…'];
+  let k = 0; b.innerHTML = `${ic('sync')}${steps[0]}`;
+  const t = setInterval(() => {
+    k++; if (k < steps.length) { b.innerHTML = `${ic('sync')}${steps[k]}`; return; }
+    clearInterval(t);
+    const add = [{ id:'n1', opp:'regina_nera', elo:1410, col:'b', res:'v', how:'abbandono', tc:'Rapid · 10+0', date:'oggi', op:'Difesa Slava', queued:true, fresh:true },
+      { id:'n2', opp:'fianchetto', elo:1388, col:'w', res:'p', how:'tempo', tc:'Blitz · 5+0', date:'oggi', op:'Inglese', queued:true, fresh:true }];
+    if (!GAMES.some(g => g.id === 'n1')) GAMES = add.concat(GAMES);
+    partite(); toast('2 partite nuove, messe in coda per l\'analisi');
+  }, 700);
+}
+function modal(html) {
+  const o = document.createElement('div'); o.className = 'ov';
+  o.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  o.onclick = e => { if (e.target === o || e.target.closest('[data-close]')) close(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  const close = () => { o.remove(); removeEventListener('keydown', key); boards = boards.filter(b => { if (o.contains(b.state.dom.elements.wrap)) { b.destroy(); return false; } return true; }); };
+  addEventListener('keydown', key); document.body.append(o); return o;
+}
+function pasteModal() {
+  const o = modal(`<div class="mhead"><h2>Incolla PGN</h2><button class="iconbtn btn ghost" data-close aria-label="Chiudi">${ic('x')}</button></div>
+  <p class="mut" style="margin-bottom:12px">Incolla una o più partite, oppure carica un file .pgn. Riconosco il tuo colore dallo username <b>${esc(S.user)}</b>.</p>
+  <textarea id="pgn" placeholder='[White "${esc(S.user)}"]&#10;[Black "…"]&#10;&#10;1. e4 e5 2. Nf3 …'></textarea>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:14px;align-items:center">
+  <label class="btn">${ic('up')}Carica file .pgn<input type="file" id="pf" accept=".pgn,text/plain" hidden></label>
+  <button class="btn pri" id="imp">Importa</button></div><p id="pr" class="small" style="margin-top:12px"></p>`);
+  o.querySelector('#pf').onchange = async e => { const f = e.target.files[0]; if (f) o.querySelector('#pgn').value = await f.text(); };
+  o.querySelector('#imp').onclick = () => {
+    const txt = o.querySelector('#pgn').value.trim(), out = o.querySelector('#pr');
+    if (!txt) { out.textContent = 'Incolla prima almeno una partita.'; return; }
+    const parts = txt.split(/\n\s*\n(?=\[Event|\[White|\[Site)/);
+    let ok = 0, colors = [];
+    for (const p of parts) {
+      try { const c = new Chess(); c.loadPgn(p); ok++; const h = c.header();
+        const u = S.user.toLowerCase(); colors.push((h.White || '').toLowerCase() === u ? 'Bianco' : (h.Black || '').toLowerCase() === u ? 'Nero' : 'non trovato');
+      } catch (e) {}
+    }
+    out.textContent = ok ? `${ok} ${ok === 1 ? 'partita riconosciuta' : 'partite riconosciute'} · il tuo colore: ${colors.join(', ')}. Nell'app vera verranno salvate e messe in coda per l'analisi.` : 'Non riesco a leggere questo PGN: controlla che le mosse siano complete.';
+  };
+}
+
+/* ---------- MOTORE: Stockfish in un Web Worker (non blocca mai l'interfaccia) ---------- */
+const ENG = (() => {
+  let w = null, st = 'off', job = null, pend = null; const subs = new Set();
+  const emit = () => subs.forEach(f => f(st));
+  function boot() {
+    if (w || st === 'fail') return;
+    try {
+      w = new Worker('engine/stockfish.js'); st = 'loading'; emit();
+      w.onmessage = e => msg(String(e.data));
+      w.onerror = () => { st = 'fail'; emit(); };
+      w.postMessage('uci'); w.postMessage('isready');
+      setTimeout(() => { if (st === 'loading') { st = 'fail'; emit(); } }, 20000);
+    } catch (e) { st = 'fail'; emit(); }
+  }
+  function run(j) { job = j; w.postMessage(`setoption name Skill Level value ${j.skill ?? 20}`); w.postMessage('position fen ' + j.fen); w.postMessage(j.ms ? `go movetime ${j.ms}` : `go depth ${j.depth} movetime 6000`); }
+  function msg(l) {
+    if (l === 'readyok' && st === 'loading') { st = 'ready'; emit(); if (pend) { const p = pend; pend = null; run(p); } return; }
+    if (l.startsWith('bestmove')) { const j = job; job = null; if (j && !j.dead) j.cb({ done: true, best: l.split(' ')[1] }); if (pend) { const p = pend; pend = null; run(p); } return; }
+    if (!job || job.dead || !l.startsWith('info') || !l.includes(' pv ') || l.includes('bound')) return;
+    const m = l.match(/ depth (\d+) .*score (cp|mate) (-?\d+).* pv (.+)/); if (!m) return;
+    const sgn = job.fen.split(' ')[1] === 'w' ? 1 : -1, v = +m[3] * sgn;
+    const cp = m[2] === 'mate' ? (v > 0 ? 10000 - v * 10 : -10000 - v * 10) : v;
+    job.cb({ depth: +m[1], cp, mate: m[2] === 'mate' ? v : null, pv: m[4].trim().split(' ') });
+  }
+  return {
+    get state() { return st; }, sub(f) { subs.add(f); return () => subs.delete(f); }, boot,
+    analyse(fen, depth, cb) { boot(); if (st === 'fail') return; if (job) job.dead = true; const j = { fen, depth, cb };
+      if (st !== 'ready') { pend = j; return; } if (job) { pend = j; w.postMessage('stop'); } else run(j); },
+    move(fen, lv, cb) { boot(); if (st === 'fail') return; if (job) job.dead = true; const j = { fen, skill: lv.skill, ms: lv.ms, cb };
+      if (st !== 'ready') { pend = j; return; } if (job) { pend = j; w.postMessage('stop'); } else run(j); },
+    stop() { pend = null; if (job) { job.dead = true; w.postMessage('stop'); } }
+  };
+})();
+const pvSan = (fen, pv, n = 6) => { const h = new Chess(fen), out = []; for (const u of pv.slice(0, n)) { try { out.push(h.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })); } catch (e) { break; } } return out; };
+const evTxt = (cp, mate) => mate != null ? (mate > 0 ? '+M' : '−M') + Math.abs(mate) : fmtEv(cp);
+
+/* ---------- promozione: scegli il pezzo ---------- */
+const isPromo = (fen, from, to) => { const p = new Chess(fen).get(from); return p && p.type === 'p' && (to[1] === '8' || to[1] === '1'); };
+function askPromo(color) {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.className = 'ov';
+    o.innerHTML = `<div class="modal" style="width:auto"><h3 style="margin-bottom:12px">Promuovi in</h3><div class="cg-wrap promo">${[['q','queen','Donna'],['r','rook','Torre'],['b','bishop','Alfiere'],['n','knight','Cavallo']].map(([k, n, t]) => `<button data-p="${k}" aria-label="${t}"><piece class="${color} ${n}"></piece></button>`).join('')}</div></div>`;
+    o.onclick = e => { const b = e.target.closest('[data-p]'); if (b || e.target === o) { o.remove(); res(b ? b.dataset.p : 'q'); } };
+    document.body.append(o);
+  });
+}
+
+/* ---------- gioca contro Stockfish da qualsiasi posizione ---------- */
+let PLAY = null;
+const LV = { facile: { skill: 2, ms: 250, t: 'Facile' }, medio: { skill: 8, ms: 500, t: 'Medio' }, forte: { skill: 20, ms: 1200, t: 'Forte' } };
+function vsEngine(cg, box, fen, me, onExit) {
+  const g = new Chess(fen), col = me === 'w' ? 'white' : 'black'; let last, over = false, think = false;
+  const t = () => g.turn() === 'w' ? 'white' : 'black';
+  const sync = () => cg.set({ fen: g.fen(), orientation: col, turnColor: t(), lastMove: last, check: g.inCheck() ? t() : false, movable: { color: over || think || g.turn() !== me ? undefined : col, dests: dests(g) }, drawable: { autoShapes: [] }, highlight: { lastMove: true, check: true, custom: new Map() } });
+  const status = () => {
+    if (ENG.state === 'fail') return 'Il motore non si è avviato in questa anteprima. Nell\'app vera puoi giocare ogni posizione contro Stockfish.';
+    if (g.isCheckmate()) return g.turn() === me ? 'Scacco matto: ha vinto Stockfish.' : 'Scacco matto: hai vinto tu!';
+    if (g.isDraw() || g.isStalemate()) return 'Patta.';
+    return think ? 'Stockfish sta pensando…' : g.turn() === me ? 'Tocca a te.' : 'Attendi…';
+  };
+  const render = () => {
+    box.className = 'card expl k-var';
+    box.innerHTML = `<div class="lbl">Partita contro Stockfish</div><h3 style="margin:6px 0 10px">Giochi col ${me === 'w' ? 'Bianco' : 'Nero'} da questa posizione</h3>
+      <div class="seg" id="lv">${Object.entries(LV).map(([k, v]) => `<button data-l="${k}" class="${(S.lvl || 'medio') === k ? 'on' : ''}">${v.t}</button>`).join('')}</div>
+      <div class="engbox"><b>${status()}</b>${g.history().length ? `<p class="mut small" style="margin-top:6px">${g.history().map(IT).join(' ')}</p>` : ''}</div>
+      <div class="acts"><button class="btn sm" id="pr">Ricomincia da qui</button><button class="btn sm pri" id="px">Esci</button></div>`;
+    box.querySelector('#lv').onclick = e => { const b = e.target.closest('[data-l]'); if (b) { S.lvl = b.dataset.l; save(); render(); } };
+    box.querySelector('#pr').onclick = () => vsEngine(cg, box, fen, me, onExit);
+    box.querySelector('#px').onclick = () => { PLAY = null; ENG.stop(); onExit(); };
+  };
+  const engine = () => {
+    if (g.isGameOver()) { over = true; sync(); render(); return; }
+    think = true; sync(); render();
+    ENG.move(g.fen(), LV[S.lvl || 'medio'], r => {
+      if (PLAY !== api || !r.done || !r.best || r.best === '(none)') return;
+      think = false; const m = g.move({ from: r.best.slice(0, 2), to: r.best.slice(2, 4), promotion: r.best[4] || 'q' }); last = [m.from, m.to];
+      snd(g.inCheck() ? 'check' : m.captured ? 'cap' : 'move'); if (g.isGameOver()) over = true; sync(); render();
+    });
+  };
+  const api = { async move(o, d) {
+    if (over || think || g.turn() !== me) return sync();
+    const pr = isPromo(g.fen(), o, d) ? await askPromo(col) : 'q';
+    let m; try { m = g.move({ from: o, to: d, promotion: pr }); } catch (e) { return sync(); }
+    last = [o, d]; snd(g.inCheck() ? 'check' : m.captured ? 'cap' : 'move'); sync(); engine();
+  } };
+  PLAY = api; ENG.boot(); sync(); render();
+  if (g.turn() !== me) engine();
+  return api;
+}
+
+/* ---------- frecce e cerchi disegnati a mano (dito o tasto destro del mouse) ---------- */
+function drawTools(cg, holder, bar) {
+  if (!cg || !bar || !holder) return;
+  let on = false, brush = 'green', start = null;
+  const layer = document.createElement('div'); layer.className = 'drawlayer';
+  const sqAt = e => {
+    const r = holder.getBoundingClientRect();
+    const f = Math.floor((e.clientX - r.left) / r.width * 8), k = Math.floor((e.clientY - r.top) / r.height * 8);
+    if (f < 0 || f > 7 || k < 0 || k > 7) return null;
+    const wh = cg.state.orientation === 'white';
+    return 'abcdefgh'[wh ? f : 7 - f] + (wh ? 8 - k : k + 1);
+  };
+  layer.addEventListener('pointerdown', e => { e.preventDefault(); start = sqAt(e); try { layer.setPointerCapture(e.pointerId); } catch (x) {} });
+  layer.addEventListener('pointerup', e => {
+    const end = sqAt(e); if (!start || !end) { start = null; return; }
+    const sh = cg.state.drawable.shapes.slice(), circle = start === end;
+    const k = sh.findIndex(s => s.orig === start && (circle ? !s.dest : s.dest === end));
+    if (k >= 0) sh.splice(k, 1); else sh.push(circle ? { orig: start, brush } : { orig: start, dest: end, brush });
+    cg.setShapes(sh); start = null;
+  });
+  const render = () => {
+    bar.innerHTML = `<button class="btn sm ${on ? 'pri' : ''}" data-a="t">${ic('pen')}${on ? 'Disegno attivo' : 'Disegna frecce'}</button>` +
+      (on ? ['green','red','blue','yellow'].map(b => `<button class="sw2 ${b === brush ? 'on' : ''}" data-b="${b}" style="background:var(--br-${b})" aria-label="Colore"></button>`).join('') : '') +
+      `<button class="btn sm ghost" data-a="c">${ic('x')}Cancella</button>` +
+      `<span class="mut small dhint ${on ? '' : 'mouse'}">${on ? 'Trascina tra due case per una freccia, tocca una casa per un cerchio. Tocca "Disegno attivo" per tornare a muovere.' : 'Col mouse puoi anche usare il tasto destro.'}</span>`;
+  };
+  bar.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 't') { on = !on; if (on) holder.append(layer); else layer.remove(); }
+    if (b.dataset.a === 'c') cg.setShapes([]);
+    if (b.dataset.b) brush = b.dataset.b;
+    render();
+  };
+  render();
+}
+
+/* ---------- PARTITA: revisione come su Chess.com ---------- */
+let cur = 15, flip = false, cgG = null, lineTimer = null, VAR = null, RETRY = null;
+const ERR = new Set(['inac','mist','miss','blun']);
+function partita() {
+  VAR = null; RETRY = null;
+  const order = ['great','best','exc','good','inac','mist','miss','blun'];
+  $('#main').innerHTML = `
+  <div class="head"><div><a class="mut small" href="#partite" style="text-decoration:none">${ic('prev')} Partite</a>
+  <h1 style="margin-top:6px">Revisione della partita</h1><p class="mut">${G.white} – ${G.black} · Rapid 10+0 · oggi · 1-0 per abbandono</p></div>
+  <a class="btn pri" href="#puzzle">${ic('target')}Allenati sugli errori</a></div>
+  <section class="card summary" id="cs"></section>
+  <div class="gv">
+    <div>
+      <div class="bwrap"><div class="evbar" id="eb"><i></i><span id="et"></span></div><div class="bh"><div class="board" id="gb"></div></div></div>
+      <div class="ctrls">${[['first','Inizio'],['prev','Indietro'],['next','Avanti'],['last','Fine'],['flip','Gira la scacchiera']].map(([i, t]) => `<button class="btn" data-c="${i}" aria-label="${t}" title="${t}">${ic(i)}</button>`).join('')}</div>
+      <div class="dtools" id="dt"></div>
+    </div>
+    <div class="stack2">
+      <section class="card" id="ex"></section>
+      <section class="card">
+        <div class="sumtop"><div><div class="lbl"><i class="dot w"></i> ${G.white}</div><b class="big num">${ACC[0].toFixed(1).replace('.', ',')}</b></div><span class="mut small" style="text-align:center">Precisione</span><div style="text-align:right"><div class="lbl">${G.black} <i class="dot b"></i></div><b class="big num">${ACC[1].toFixed(1).replace('.', ',')}</b></div></div>
+        <div class="sumgrid" id="sg">${order.map(c => `<b class="num">${cnt(0, c)}</b><button class="sl" data-k="${c}"><span class="tag t-${c}">${LAB[c][0]}</span>${LAB[c][1]}</button><b class="num" style="text-align:right">${cnt(1, c)}</b>`).join('')}</div>
+        <p class="mut small" style="margin-top:10px">Tocca una categoria per saltare alla mossa · Stockfish profondità 14</p>
+      </section>
+      <div class="moves" id="ml">${G.san.map((s, i) => (i % 2 ? '' : `<span class="n">${(i >> 1) + 1}.</span>`) + `<button class="mv" data-p="${i + 1}">${IT(s)}${NOTE.has(CL[i].c) ? `<sup class="c-${CL[i].c}">${LAB[CL[i].c][0]}</sup>` : ''}</button>`).join('')}</div>
+    </div>
+  </div>
+  <section class="card graph"><div class="fig" id="gr" style="height:150px;margin:0"></div></section>
+  <div class="legend"><span><i style="background:var(--inac)"></i>Imprecisione</span><span><i style="background:var(--mist)"></i>Errore</span><span><i style="background:var(--miss)"></i>Occasione mancata</span><span><i style="background:var(--blun)"></i>Errore grave</span><span><i style="background:var(--great)"></i>Ottima mossa</span><span>Muovi i pezzi sulla scacchiera per provare le tue varianti</span></div>`;
+  cgG = makeBoard($('#gb'), { orientation: flip ? 'black' : 'white', premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: userMove } } });
+  drawTools(cgG, $('.bh'), $('#dt'));
+  $('.ctrls').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c;
+    if (c === 'flip') { flip = !flip; cgG?.set({ orientation: flip ? 'black' : 'white' }); return; }
+    if (c === 'prev') return step(-1); if (c === 'next') return step(1);
+    go({ first: 0, last: N }[c]); };
+  $('#ml').onclick = e => { const b = e.target.closest('[data-p]'); if (b) go(+b.dataset.p); };
+  $('#sg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return;
+    const k = b.dataset.k, idx = CL.map((x, i) => x.c === k ? i : -1).filter(i => i >= 0);
+    if (!idx.length) { toast('Nessuna mossa in questa categoria'); return; }
+    const nx = idx.find(i => i + 1 > cur) ?? idx[0]; go(nx + 1); };
+  const key = e => { if (e.target.closest('input,textarea')) return; if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); };
+  addEventListener('keydown', key); cleanup.push(() => removeEventListener('keydown', key));
+  let sx = null; const ebw = $('#eb');
+  ebw.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+  const gr = $('#gr'); const ro = new ResizeObserver(() => evalGraph(gr)); ro.observe(gr); cleanup.push(() => ro.disconnect());
+  gr.onclick = e => { const r = gr.getBoundingClientRect(); go(Math.round((e.clientX - r.left) / r.width * N)); };
+  const un = ENG.sub(st => { if (VAR && st === 'fail') showVar(); }); cleanup.push(un, () => ENG.stop(), () => { PLAY = null; });
+  coachSummary();
+  go(cur, true);
+}
+/* riassunto in linguaggio naturale, generato dai dati dell'analisi */
+function coachSummary() {
+  const box = $('#cs'); if (!box) return;
+  const rows = CL.map((x, i) => ({ ...x, i }));
+  const mineErr = rows.filter(x => x.i % 2 === 0 && ERR.has(x.c)), oppErr = rows.filter(x => x.i % 2 === 1 && (x.c === 'blun' || x.c === 'mist'));
+  const parts = [];
+  if (mineErr.length) { const e = mineErr[0]; parts.push(`Hai giocato bene fino a <b>${mvNo(e.i)}${IT(G.san[e.i])}</b>: ${e.c === 'blun' ? 'un errore grave' : 'un errore'} che ha portato la valutazione da ${fmtEv(G.cp[e.i])} a ${fmtEv(G.cp[e.i + 1])}.`); }
+  else parts.push('Nessun errore importante: partita giocata con grande precisione.');
+  oppErr.forEach(e => { const nx = CL[e.i + 1]; parts.push(`L'avversario ha sbagliato con <b>${mvNo(e.i)}${IT(G.san[e.i])}</b> ${nx && (nx.c === 'best' || nx.c === 'great' || nx.c === 'exc') ? 'e tu hai punito subito.' : 'ma non ne hai approfittato.'}`); });
+  parts.push(`Precisione ${ACC[0].toFixed(1).replace('.', ',')}%: ${ACC[0] >= 90 ? 'ottima' : ACC[0] >= 80 ? 'buona' : 'da migliorare'}. Da ripassare: ${(EXPL[mineErr[0]?.i]?.themes || ['tattica']).slice(0, 1).join('')}.`);
+  box.innerHTML = `<div class="cs-ico">${ic('spark')}</div><div><div class="lbl">Riassunto dell'allenatore</div><p style="margin-top:4px">${parts.join(' ')}</p></div>${mineErr.length ? `<button class="btn sm" id="ge">Vai all'errore</button>` : ''}`;
+  const ge = $('#ge'); if (ge) ge.onclick = () => go(mineErr[0].i + 1);
+}
+function setPos(fen, last, shapes = [], custom = new Map()) {
+  if (!cgG) return;
+  const ch = new Chess(fen), t = ch.turn() === 'w' ? 'white' : 'black';
+  cgG.set({ fen, turnColor: t, lastMove: last, check: ch.inCheck() ? t : false, movable: { color: ch.isGameOver() ? undefined : t, dests: dests(ch) }, drawable: { autoShapes: shapes }, highlight: { lastMove: true, check: true, custom } });
+}
+function evalBar(cp, label) {
+  const w = W(cp), i = $('#eb i'), et = $('#et'); if (!i) return;
+  i.style.height = w + '%'; et.textContent = (label || fmtEv(cp)).replace('+', '');
+  et.style.cssText = w >= 50 ? 'bottom:6px;color:#222' : 'top:6px;color:#eee';
+}
+function step(d) {
+  if (RETRY) return go(cur, true);
+  if (VAR) { if (d < 0) { VAR.moves.pop(); if (VAR.moves.length) showVar(); else go(VAR.base, true); } return; }
+  go(cur + d);
+}
+function go(p, silent) {
+  if (p == null || p < 0 || p > N) return;
+  clearInterval(lineTimer); ENG.stop(); VAR = null; RETRY = null; PLAY = null;
+  const moved = p === cur + 1; cur = p;
+  const i = p - 1, m = MV[i], c = i >= 0 ? CL[i].c : null, b0 = BEST[i]?.[0];
+  const shapes = [], custom = new Map();
+  if (i >= 0 && b0 && b0.san !== m.san) {
+    if (ERR.has(c)) { shapes.push({ orig: m.from, dest: m.to, brush: 'red' }); custom.set(m.to, 'err'); (EXPL[i]?.extra || []).forEach(s => shapes.push(s)); }
+    shapes.push({ orig: b0.from, dest: b0.to, brush: ERR.has(c) ? 'green' : 'paleGreen' });
+  }
+  setPos(FENS[p], m ? [m.from, m.to] : undefined, shapes, custom);
+  if (moved && !silent && m) snd(m.san.includes('+') ? 'check' : m.captured ? 'cap' : 'move');
+  evalBar(G.cp[p]);
+  document.querySelectorAll('.mv').forEach(b => b.classList.toggle('on', +b.dataset.p === p));
+  const on = document.querySelector('.mv.on'); if (on) { const ml = $('#ml'); ml.scrollTop = on.offsetTop - ml.offsetTop - ml.clientHeight / 2 + 18; }
+  coach(i); evalGraph($('#gr'));
+}
+function coach(i) {
+  const ex = $('#ex'); if (!ex) return;
+  ex.className = 'card expl k-none';
+  if (i < 0) { ex.innerHTML = '<h3>Inizio della revisione</h3><p class="mut" style="margin-top:6px">Vai avanti con le frecce: per ogni mossa vedi com\'era, qual era la migliore e perché. Puoi muovere i pezzi per provare le tue idee.</p>'; return; }
+  const c = CL[i].c, e = explain(i), mine = i % 2 === 0, b = BEST[i] || [], b0 = b[0];
+  const line = e.line || b.slice(0, 4).map(x => x.san);
+  ex.className = `card expl k-${c}`;
+  ex.innerHTML = `<div class="chead"><span class="tag t-${c} lg">${LAB[c][0]}</span><div><b class="num">${mvNo(i)}${IT(G.san[i])}</b> <span class="c-${c}" style="font-weight:600">${LAB[c][1].toLowerCase()}</span><br>
+    <span class="mut small">${mine ? 'La tua mossa' : 'Mossa dell\'avversario'} · ${phaseOf(i)} · valutazione ${fmtEv(G.cp[i])} → ${fmtEv(G.cp[i + 1])}</span></div></div>
+    ${b0 && b0.san !== G.san[i] ? `<div class="bestrow"><span class="tag t-best">★</span><span>Migliore: <b>${mvNo(i)}${IT(b0.san)}</b> <span class="mut small">${line.slice(1).map(IT).join(' ')}</span></span></div>` : ''}
+    <h3 style="margin:14px 0 8px">${e.title}</h3>${e.text.map(t => `<p>${t}</p>`).join('')}
+    <div class="chips" style="margin-top:12px">${e.themes.map(t => `<span class="chip">${t}</span>`).join('')}</div>
+    <div class="acts">${b0 && b0.san !== G.san[i] ? `<button class="btn sm" id="pl">${ic('play')}Gioca la migliore</button>` : ''}${mine && ERR.has(c) ? `<button class="btn sm" id="rt">${ic('target')}Riprova la mossa</button>` : ''}<button class="btn sm" id="ve">${ic('zap')}Gioca da qui contro Stockfish</button></div>`;
+  const pl = $('#pl'); if (pl) pl.onclick = () => playLine(i, line);
+  const rt = $('#rt'); if (rt) rt.onclick = () => startRetry(i);
+  $('#ve').onclick = () => startPlay(cur);
+}
+/* anima la linea migliore come variante, poi Stockfish continua da lì */
+function playLine(i, sans) {
+  clearInterval(lineTimer); ENG.stop();
+  VAR = { base: i, moves: [] }; RETRY = null;
+  const ch = new Chess(FENS[i]); let k = 0;
+  setPos(FENS[i], undefined);
+  lineTimer = setInterval(() => {
+    if (k >= sans.length) { clearInterval(lineTimer); showVar(); return; }
+    let m; try { m = ch.move(sans[k]); } catch (e) { clearInterval(lineTimer); showVar(); return; }
+    k++; VAR.moves.push({ san: m.san, from: m.from, to: m.to, fen: ch.fen() });
+    setPos(ch.fen(), [m.from, m.to], [{ orig: m.from, dest: m.to, brush: 'green' }]);
+    snd(m.captured ? 'cap' : 'move'); varCard(false);
+  }, 850);
+}
+function startPlay(p) {
+  clearInterval(lineTimer); ENG.stop(); VAR = null; RETRY = null;
+  const fen = FENS[p];
+  vsEngine(cgG, $('#ex'), fen, 'w', () => { cgG.set({ orientation: flip ? 'black' : 'white' }); go(cur, true); });
+}
+async function userMove(from, to) {
+  if (PLAY) return PLAY.move(from, to);
+  const base = RETRY ? FENS[RETRY.i] : VAR ? VAR.moves[VAR.moves.length - 1].fen : FENS[cur];
+  const pr = isPromo(base, from, to) ? await askPromo(new Chess(base).turn() === 'w' ? 'white' : 'black') : 'q';
+  const ch = new Chess(base); let m;
+  try { m = ch.move({ from, to, promotion: pr }); } catch (e) { return setPos(base); }
+  if (RETRY) return retryMove(m, ch);
+  snd(m.san.includes('+') ? 'check' : m.captured ? 'cap' : 'move');
+  if (!VAR && MV[cur] && m.san === MV[cur].san) return go(cur + 1, true);
+  clearInterval(lineTimer);
+  if (!VAR) VAR = { base: cur, moves: [] };
+  VAR.moves.push({ san: m.san, from, to, fen: ch.fen() });
+  showVar();
+}
+function varCard(live) {
+  const ex = $('#ex'); if (!ex || !VAR) return;
+  ex.className = 'card expl k-var';
+  ex.innerHTML = `<div class="lbl">Variante</div><h3 style="margin:6px 0 10px">Stai provando le tue mosse</h3>
+    <div class="vmoves">${VAR.moves.map((m, k) => `<span class="chip"><b>${(VAR.base + k) % 2 === 0 || k === 0 ? mvNo(VAR.base + k) : ''}${IT(m.san)}</b></span>`).join('')}</div>
+    <div class="engbox" id="ev">${live ? 'Stockfish sta pensando…' : ''}</div>
+    <div class="acts"><button class="btn sm" id="vb">${ic('prev')}Indietro</button><button class="btn sm pri" id="vx">Torna alla partita</button></div>`;
+  $('#vb').onclick = () => step(-1);
+  $('#vx').onclick = () => go(VAR.base, true);
+}
+function showVar() {
+  const last = VAR.moves[VAR.moves.length - 1];
+  setPos(last.fen, [last.from, last.to]);
+  varCard(true);
+  const g = new Chess(last.fen), ev = () => $('#ev');
+  if (g.isCheckmate()) { ev().innerHTML = '<b>Scacco matto!</b>'; evalBar(g.turn() === 'w' ? -10000 : 10000, 'M'); return; }
+  if (g.isDraw()) { ev().innerHTML = '<b>Patta.</b>'; evalBar(0); return; }
+  if (ENG.state === 'fail') { ev().innerHTML = '<span class="mut">Il motore non si è avviato in questa anteprima. Nell\'app vera Stockfish valuta ogni variante.</span>'; return; }
+  const fen = last.fen;
+  ENG.analyse(fen, 18, info => {
+    if (info.done || !VAR || VAR.moves[VAR.moves.length - 1].fen !== fen) return;
+    evalBar(info.cp, evTxt(info.cp, info.mate));
+    const pv = pvSan(fen, info.pv, 6); if (!pv.length || !ev()) return;
+    ev().innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px"><b class="num">${evTxt(info.cp, info.mate)}</b><span class="mut small">Stockfish · profondità ${info.depth}</span></div>
+      <p style="margin-top:6px">Migliore: <b>${IT(pv[0].san)}</b> <span class="mut">${pv.slice(1).map(m => IT(m.san)).join(' ')}</span></p>`;
+    cgG?.setAutoShapes([{ orig: pv[0].from, dest: pv[0].to, brush: 'blue' }]);
+  });
+}
+/* "Riprova la mossa": torni alla posizione prima dell'errore e cerchi la mossa migliore */
+function startRetry(i) {
+  clearInterval(lineTimer); ENG.stop(); VAR = null;
+  RETRY = { i, tries: 0, hint: 0 };
+  const pm = MV[i - 1]; setPos(FENS[i], pm ? [pm.from, pm.to] : undefined);
+  retryCard('start');
+}
+function retryCard(state, m) {
+  const ex = $('#ex'), i = RETRY.i, b0 = BEST[i][0];
+  ex.className = `card expl ${state === 'ok' ? 'k-great' : state === 'no' ? 'k-blun' : 'k-var'}`;
+  const msg = state === 'start' ? `Sei tornato alla posizione prima di <b>${mvNo(i)}${IT(G.san[i])}</b>. Trova una mossa migliore.`
+    : state === 'no' ? `<b>${IT(m.san)}</b> non è la mossa migliore. Il pezzo torna indietro: riprova.`
+    : `Esatto! <b>${mvNo(i)}${IT(b0.san)}</b> è la mossa migliore.`;
+  ex.innerHTML = `<div class="lbl">Riprova la mossa</div><h3 style="margin:6px 0 10px">${state === 'ok' ? 'Trovata!' : 'Tocca a te'}</h3><p>${msg}</p>
+    <div class="acts">${state === 'ok' ? `<button class="btn sm pri" id="rc">Continua la revisione</button>` : `<button class="btn sm" id="rh">${ic('bulb')}Suggerimento</button><button class="btn sm" id="rs">${ic('eye')}Mostra la soluzione</button><button class="btn sm ghost" id="rc">Annulla</button>`}</div>`;
+  $('#rc').onclick = () => go(cur, true);
+  const rh = $('#rh'); if (rh) rh.onclick = () => { RETRY.hint++; cgG.setAutoShapes(RETRY.hint > 1 ? [{ orig: b0.from, dest: b0.to, brush: 'blue' }] : [{ orig: b0.from, brush: 'blue' }]); };
+  const rs = $('#rs'); if (rs) rs.onclick = () => playLine(i, BEST[i].slice(0, 4).map(x => x.san));
+}
+function retryMove(m, ch) {
+  const i = RETRY.i, b0 = BEST[i][0];
+  if (b0 && m.san === b0.san) {
+    setPos(ch.fen(), [m.from, m.to], [{ orig: m.from, dest: m.to, brush: 'green' }]); cgG.set({ movable: { color: undefined } });
+    snd('ok'); retryCard('ok');
+  } else {
+    RETRY.tries++; snd('bad'); retryCard('no', m);
+    cgG.set({ movable: { color: undefined }, highlight: { custom: new Map([[m.to, 'err']]) } });
+    setTimeout(() => { if (!RETRY) return; const pm = MV[i - 1]; setPos(FENS[i], pm ? [pm.from, pm.to] : undefined); }, 500);
+  }
+}
+function evalGraph(el) {
+  if (!el) return;
+  const Wd = el.clientWidth, H = el.clientHeight; if (!Wd) return;
+  const x = i => i / N * Wd, y = cp => H - W(cp) / 100 * H;
+  let d = `M0 ${H}`; G.cp.forEach((cp, i) => d += ` L${x(i).toFixed(1)} ${y(cp).toFixed(1)}`); d += ` L${Wd} ${H}Z`;
+  const dots = CL.map((c, i) => NOTE.has(c.c) ? `<circle cx="${x(i + 1)}" cy="${y(G.cp[i + 1])}" r="${c.c === 'blun' ? 6 : 4.5}" fill="var(--${c.c})" stroke="var(--s1)" stroke-width="2"/>` : '').join('');
+  el.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}"><rect width="${Wd}" height="${H}" fill="#2b2f34"/><path d="${d}" fill="#ecebe6"/><line x1="0" x2="${Wd}" y1="${H / 2}" y2="${H / 2}" stroke="#888" stroke-dasharray="3 4"/><line x1="${x(cur)}" x2="${x(cur)}" y1="0" y2="${H}" stroke="var(--acc)" stroke-width="2"/>${dots}</svg>`;
+}
+
+/* ---------- PUZZLE ---------- */
+let pi = 0;
+const PS = PZ.map(() => ({ tries: 0, done: false }));
+function puzzle() {
+  const p = PZ[pi], st = PS[pi];
+  st.k = 0; st.hint = 0; st.over = false;
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>Sessione di oggi</h1><p class="mut" id="ph">Puzzle ${pi + 1} di ${S.per} · ${PS.filter(s => s.done).length} risolti</p></div>
+  <button class="btn sm focusbtn" id="fx">${ic('eye')}Concentrazione</button>
+  <div class="dots" aria-label="Avanzamento">${Array.from({ length: S.per }, (_, i) => `<i class="${i === pi ? 'c' : PS[i]?.done ? (PS[i].tries ? 'x' : 'd') : ''}"></i>`).join('')}</div></div>
+  <div class="pv">
+    <div><div class="pboard" id="pw"><div class="bh"><div class="board" id="pb"></div></div></div><div class="dtools" id="dt"></div></div>
+    <div class="stack2">
+      <div class="fb" id="fb"><span class="turn"></span><span>Tocca a te, giochi col Bianco.<br><span class="mut small" style="font-weight:500">Trova la mossa migliore.</span></span></div>
+      <section class="card stack2"><div class="lbl">Dalla tua partita</div><p><b>${p.from}</b><br><span class="mut">Avevi giocato ${p.played}, un ${LAB[p.kind][1].toLowerCase()}.</span></p>
+        <div class="chips" id="pt"><span class="chip">Tema nascosto fino alla soluzione</span></div></section>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn" id="hint">${ic('bulb')}Suggerimento</button><button class="btn" id="sol">${ic('eye')}Soluzione</button></div>
+      <div id="after"></div>
+      <button class="btn ghost" id="skip">${ic('skip')}Salta</button>
+    </div>
+  </div>
+  <p class="sample">Demo: 3 puzzle reali generati dagli errori delle partite di esempio; gli altri ${S.per - 3} della sessione arriveranno dalle tue partite.</p>`;
+  if (!Chess) { makeBoard(null); return; }
+  const ch = new Chess(p.fen); let last, busy = false;
+  const cg = makeBoard($('#pb'), { fen: p.fen, orientation: 'white', turnColor: 'white', premovable: { enabled: false }, movable: { free: false, color: 'white', dests: dests(ch), showDests: true, events: { after: (o, d) => onMove(o, d) } } });
+  drawTools(cg, $('#pw .bh'), $('#dt'));
+  focusBtn(); ENG.boot();
+  const fb = $('#fb'), pw = $('#pw');
+  const feed = (cls, html) => { fb.className = 'fb ' + cls; fb.innerHTML = html; pw.className = 'pboard ' + cls; if (cls) setTimeout(() => pw.className = 'pboard', 700); };
+  // riallinea sempre la scacchiera allo stato vero della partita
+  const sync = (extra = {}) => { const t = ch.turn() === 'w' ? 'white' : 'black';
+    cg.set({ fen: ch.fen(), turnColor: t, lastMove: last, check: ch.inCheck() ? t : false, movable: { color: st.over || busy ? undefined : 'white', dests: dests(ch) }, highlight: { lastMove: true, check: true, custom: new Map() }, drawable: { autoShapes: [] }, ...extra }); };
+  function play(from, to) { const m = ch.move({ from, to, promotion: 'q' }); last = [from, to]; sync(); snd(m.san.includes('+') ? 'check' : m.captured ? 'cap' : 'move'); return m; }
+  function onMove(o, d) {
+    if (st.over || busy) return sync();
+    const [ef, et] = p.line[st.k];
+    if (o === ef && d === et) {
+      const m = play(o, d); st.k++; st.hint = 0;
+      if (st.k >= p.line.length) return finish(true);
+      busy = true; sync();
+      feed('ok', `${ic('check')}<span>Giusto, ${IT(m.san)}! Ora risponde l'avversario…</span>`); snd('ok');
+      setTimeout(() => { busy = false; const [rf, rt] = p.line[st.k]; play(rf, rt); st.k++; if (st.k >= p.line.length) finish(true); else feed('', `<span class="turn"></span><span>Continua: trova la mossa successiva.</span>`); }, 650);
+    } else if (ENG.state === 'ready' && p.ev != null) {
+      // mossa diversa dalla soluzione: chiedo a Stockfish se vince comunque
+      busy = true; cg.set({ movable: { color: undefined } });
+      feed('', `<span class="turn"></span><span>Controllo la tua mossa con Stockfish…</span>`);
+      const t2 = new Chess(ch.fen()); const m2 = t2.move({ from: o, to: d, promotion: 'q' }); let info = null;
+      ENG.analyse(t2.fen(), 14, r => { if (!r.done) { info = r; return; }
+        busy = false;
+        if (info && info.cp >= Math.min(p.ev - 60, 300)) { ch.move(m2.san); last = [o, d]; sync(); return finish(true, `Anche ${IT(m2.san)} vince! La soluzione del motore era ${IT(new Chess(p.fen).move({ from: p.line[0][0], to: p.line[0][1] }).san)}.`); }
+        wrong(d); });
+    } else wrong(d);
+  }
+  function wrong(d) {
+    {
+      st.tries++; snd('bad'); busy = true;
+      feed('no', `${ic('x')}<span>Non è la mossa migliore: il pezzo torna indietro, riprova.<br><span class="small" style="font-weight:500">${st.tries > 1 ? 'Serve aiuto? Usa il suggerimento.' : 'Errori: ' + st.tries}</span></span>`);
+      cg.set({ movable: { color: undefined }, highlight: { lastMove: true, custom: new Map([[d, 'err']]) } });
+      setTimeout(() => { busy = false; sync(); }, 550);
+    }
+  }
+  function finish(byUser, alt) {
+    st.over = true; st.done = true; if (!byUser) st.tries = Math.max(st.tries, 1);
+    sync();
+    const first = st.tries === 0;
+    $('#ph').textContent = `Puzzle ${pi + 1} di ${S.per} · ${PS.filter(s => s.done).length} risolti`;
+    $('.dots').children[pi].className = first ? 'd' : 'x';
+    feed(first ? 'ok' : '', alt ? `${ic('check')}<span>${alt}</span>` : first ? `${ic('check')}<span>Risolto al primo tentativo!</span>` : `${ic('eye')}<span>${byUser ? 'Risolto, con qualche errore' : 'Ecco la soluzione'}</span>`);
+    if (byUser) snd('ok');
+    $('#pt').innerHTML = p.themes.map(t => `<span class="chip">${t}</span>`).join('');
+    $('#hint').disabled = $('#sol').disabled = true;
+    $('#after').innerHTML = `<section class="card stack2"><p>${p.why}</p>
+      <p class="mut small">Ripasso SM-2: ${first ? 'tornerà tra 6 giorni (facilità 2,6)' : 'tornerà domani, finché non lo risolvi al primo colpo'}.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${pi < PZ.length - 1 ? `<button class="btn pri" id="nx">Puzzle successivo ${ic('arrow')}</button>` : `<a class="btn pri" href="#home">Fine demo, torna alla Home</a>`}<button class="btn" id="again">Riprova</button>${p.ply != null ? `<a class="btn" href="#partita">Vai alla partita</a>` : ''}</div></section>`;
+    $('#skip').style.display = 'none';
+    const nx = $('#nx'); if (nx) nx.onclick = () => { pi++; puzzle(); };
+    $('#again').onclick = () => puzzle();
+  }
+  $('#hint').onclick = () => {
+    if (st.over) return;
+    const [f, t] = p.line[st.k]; st.hint = Math.min(2, st.hint + 1);
+    cg.set({ highlight: { lastMove: true, custom: new Map([[f, 'hint']]) }, drawable: { autoShapes: st.hint > 1 ? [{ orig: f, dest: t, brush: 'blue' }] : [{ orig: f, brush: 'blue' }] } });
+    $('#hint').innerHTML = `${ic('bulb')}${st.hint > 1 ? 'Questa è la casa' : 'Mostra la casa'}`;
+  };
+  $('#sol').onclick = () => {
+    if (st.over) return; st.over = true; sync();
+    const stepS = () => { if (st.k >= p.line.length) return finish(false); const [f, t] = p.line[st.k]; play(f, t); st.k++; setTimeout(stepS, 700); };
+    stepS();
+  };
+  $('#skip').onclick = () => { pi = (pi + 1) % PZ.length; puzzle(); };
+}
+
+/* ---------- APERTURE: lezioni col Bianco e col Nero ---------- */
+const AP = __APERTURE__;
+let apSide = 'b', apSel = 'carokann', apVar = 0, apTab = 'idee', apPly = 0, apTimer = null;
+const learnedOf = id => (S.learned && S.learned[id]) || [];
+const apFen = (a, v, n) => { const g = new Chess(); a.vars[v].moves.split(' ').slice(0, n).forEach(s => g.move(s)); return g; };
+// deviazioni dalla teoria trovate nelle partite (dati di esempio)
+const DEV = [
+  { id:'carokann', v:0, ply:8, op:'Caro-Kann', mv:'4…', played:'…Cf6', theory:'…Af5', n:3, c:'inac' },
+  { id:'francese', v:1, ply:6, op:'Francese, di spinta', mv:'3…', played:'…Ce7', theory:'…c5', n:2, c:'mist' },
+  { id:'italiana', v:0, ply:7, op:'Partita Italiana', mv:'4.', played:'d4', theory:'c3', n:4, c:'inac' } ];
+const OPEN_TABLE = `<section class="card"><div class="scroll"><table class="stack"><thead><tr><th>Apertura</th><th>Colore</th><th class="r">Partite</th><th class="r">Punti</th><th class="r">Errori nelle prime 12 mosse</th><th></th></tr></thead><tbody>
+  ${[['Difesa Slava','Bianco',14,'57%','1,2 a partita',''],['Siciliana, Alapin','Bianco',11,'45%','2,1 a partita',''],['Difesa Francese','Nero',9,'39%','2,6 a partita','francese'],['Difesa Caro-Kann','Nero',8,'50%','1,4 a partita','carokann']].map((r, i) => `<tr class="${i === 2 ? 'worst' : ''}"><td data-l="Apertura"><b>${r[0]}</b></td><td data-l="Colore">${r[1]}</td><td class="r num" data-l="Partite">${r[2]}</td><td class="r num" data-l="Punti">${r[3]}</td><td class="r num" data-l="Errori">${r[4]}</td><td data-l="">${r[5] ? `<button class="btn sm" data-o="${r[5]}">Studia</button>` : '<a class="btn sm" href="#puzzle">Ripassa</a>'}</td></tr>`).join('')}
+  </tbody></table></div><p class="mut small" style="margin-top:12px">Nella Difesa Francese sbagli più spesso alla mossa 7 (4 partite su 9). Dati di esempio.</p></section>`;
+function aperture() {
+  const groups = apSide === 'w' ? [['Con 1.e4', ['italiana','spagnola']], ['Con 1.d4', ['gambettodonna','londra']]] : [['Contro 1.e4', ['carokann','siciliana','francese','scandinava']], ['Contro 1.d4', ['slava','estindiana']]];
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>Aperture</h1><p class="mut">Lezioni sulle aperture più giocate: le idee, la linea commentata mossa per mossa, poi le giochi tu</p></div>
+  <div class="seg" id="sd"><button data-s="w" class="${apSide === 'w' ? 'on' : ''}">Col Bianco</button><button data-s="b" class="${apSide === 'b' ? 'on' : ''}">Col Nero</button></div></div>
+  <section class="card rep"><div><div class="lbl">Repertorio consigliato per te</div><h2 style="margin-top:6px">${apSide === 'w' ? 'Col Bianco: Partita Italiana' : 'Col Nero: Caro-Kann contro 1.e4, Slava contro 1.d4'}</h2>
+  <p class="mut" style="margin-top:8px">${apSide === 'w' ? 'Sviluppo rapido e piani chiari: è la base ideale per imparare l\'attacco. Più avanti puoi aggiungere la Spagnola.' : 'Hanno la stessa idea (…c6 e …d5, alfiere fuori prima di …e6): impari un solo schema e lo usi contro entrambe le prime mosse.'}</p></div>
+  <button class="btn pri" data-o="${apSide === 'w' ? 'italiana' : 'carokann'}">${ic('play')}Inizia la lezione</button></section>
+  ${groups.map(([t, ids]) => `<h2 style="margin:28px 0 14px">${t}</h2><div class="lessons">${ids.map(id => { const a = AP.find(x => x.id === id), l = learnedOf(id).length;
+    return `<button class="les" data-o="${id}"><div class="mini"><div class="board" data-fen="${apFen(a, 0, 99).fen()}" data-or="${a.side === 'w' ? 'white' : 'black'}"></div></div><div><b>${a.name}</b><p class="mut small" style="margin-top:2px">${a.start} · ${a.pop}</p></div><div class="meta"><span class="mut small">${l}/${a.vars.length} ${a.vars.length > 1 ? 'varianti imparate' : 'variante imparata'}</span></div><div class="bar"><i style="width:${l / a.vars.length * 100}%"></i></div></button>`; }).join('')}</div>`).join('')}
+  <h2 style="margin:30px 0 6px">Il tuo repertorio: dove esci dalla teoria</h2><p class="mut" style="margin-bottom:14px">Confronto automatico tra le tue partite e le linee che stai studiando</p>
+  <section class="card"><div class="devs">${DEV.map((d, k) => `<div class="dev"><span class="tag t-${d.c}">${LAB[d.c][0]}</span><div><b>${d.op}, mossa ${d.mv}</b><p class="mut small">Hai giocato <b>${d.played}</b> invece di <b>${d.theory}</b> · ${d.n} partite</p></div><button class="btn sm" data-dev="${k}">Ripassa</button></div>`).join('')}</div></section>
+  <h2 style="margin:30px 0 14px">Le aperture delle tue partite</h2>${OPEN_TABLE}`;
+  document.querySelectorAll('.les .board').forEach(el => makeBoard(el, { fen: el.dataset.fen, orientation: el.dataset.or, viewOnly: true, coordinates: false }));
+  $('#sd').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { apSide = b.dataset.s; aperture(); } };
+  $('#main').onclick = e => { const dv = e.target.closest('[data-dev]'); if (dv) { const d = DEV[+dv.dataset.dev]; apSel = d.id; apVar = d.v; apTab = 'linea'; apPly = d.ply; location.hash = 'apertura'; return; }
+    const b = e.target.closest('[data-o]'); if (b) { apSel = b.dataset.o; apVar = 0; apTab = 'idee'; apPly = 0; location.hash = 'apertura'; } };
+  cleanup.push(() => { $('#main').onclick = null; });
+}
+function apertura() {
+  const a = AP.find(x => x.id === apSel) || AP[0], v = a.vars[apVar], sans = v.moves.split(' ');
+  const mySide = a.side === 'w' ? 'w' : 'b';
+  $('#main').innerHTML = `
+  <div class="head"><div><a class="mut small" href="#aperture" style="text-decoration:none">${ic('prev')} Aperture</a>
+  <h1 style="margin-top:6px">${a.name}</h1><p class="mut">${a.start} · giochi col ${a.side === 'w' ? 'Bianco' : 'Nero'} · ${a.pop}</p></div>
+  <div class="hacts"><button class="btn sm focusbtn" id="fx">${ic('eye')}Concentrazione</button>${a.vars.length > 1 ? `<div class="seg" id="vs">${a.vars.map((x, k) => `<button data-k="${k}" class="${k === apVar ? 'on' : ''}">${x.name}${learnedOf(a.id).includes(k) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}</div></div>
+  <div class="pv">
+    <div><div class="pboard" id="pw"><div class="bh"><div class="board" id="ab"></div></div></div>
+      <div class="ctrls" id="actl">${[['first','Inizio'],['prev','Indietro'],['next','Avanti'],['last','Fine']].map(([i, t]) => `<button class="btn" data-c="${i}" aria-label="${t}">${ic(i)}</button>`).join('')}<button class="btn" data-c="play" aria-label="Riproduci">${ic('play')}</button></div>
+      <div class="dtools" id="dt"></div></div>
+    <div class="stack2">
+      <div class="steps3" id="st">${[['idee','1','Le idee'],['linea','2','La linea'],['allenati','3','Allenati']].map(([k, n, t]) => `<button data-t="${k}" class="${apTab === k ? 'on' : ''}"><b>${n}</b>${t}</button>`).join('')}</div>
+      <div id="ap"></div>
+    </div>
+  </div>`;
+  const cg = makeBoard($('#ab'), { orientation: a.side === 'w' ? 'white' : 'black', premovable: { enabled: false }, movable: { free: false, showDests: true, events: { after: (o, d) => trainMove(o, d) } } });
+  drawTools(cg, $('#pw .bh'), $('#dt')); focusBtn();
+  let tr = null; cleanup.push(() => { PLAY = null; ENG.stop(); });
+  const show = (n, keep) => { if (!keep) clearInterval(apTimer); apPly = Math.max(0, Math.min(sans.length, n)); const g = apFen(a, apVar, apPly); const h = g.history({ verbose: true }); const m = h[h.length - 1];
+    cg.set({ fen: g.fen(), lastMove: m ? [m.from, m.to] : undefined, turnColor: g.turn() === 'w' ? 'white' : 'black', movable: { color: undefined }, check: g.inCheck() ? (g.turn() === 'w' ? 'white' : 'black') : false, drawable: { autoShapes: [] } });
+    if (m) snd(m.captured ? 'cap' : 'move'); panel(); };
+  function panel() {
+    const box = $('#ap'); $('#actl').style.display = apTab === 'allenati' ? 'none' : '';
+    if (apTab === 'idee') {
+      box.innerHTML = `<section class="card stack2"><p>${a.desc}</p><div class="lbl">Le idee da ricordare</div><ol class="ideas">${a.ideas.map(t => `<li>${t}</li>`).join('')}</ol>
+        <p class="mut small">Variante: ${v.name} · ${sans.length} mosse</p><div><button class="btn pri" data-go="linea">Guarda la linea ${ic('arrow')}</button></div></section>`;
+    } else if (apTab === 'linea') {
+      const i = apPly - 1;
+      box.innerHTML = `<section class="card comment">${i < 0 ? `<div class="lbl">Posizione iniziale</div><p style="margin-top:6px">Premi Avanti o ${ic('play')} per vedere la linea mossa per mossa.</p>` : `<div class="lbl">${i % 2 === (mySide === 'w' ? 0 : 1) ? 'La tua mossa' : 'Mossa dell\'avversario'}</div><h3 style="margin:6px 0 8px" class="num">${mvNo(i)}${IT(sans[i])}</h3><p>${v.c[i]}</p>`}</section>
+        <div class="moves" id="aml">${sans.map((s, k) => (k % 2 ? '' : `<span class="n">${(k >> 1) + 1}.</span>`) + `<button class="mv ${k === i ? 'on' : ''}" data-p="${k + 1}">${IT(s)}</button>`).join('')}</div>
+        ${apPly >= sans.length ? `<button class="btn pri" data-go="allenati">Ora giocala tu ${ic('arrow')}</button>` : ''}`;
+      $('#aml').onclick = e => { const b = e.target.closest('[data-p]'); if (b) show(+b.dataset.p); };
+    } else {
+      box.innerHTML = `<div class="fb" id="afb"><span class="turn" style="background:${mySide === 'w' ? '#f4f4f0' : '#222'}"></span><span>Gioca le mosse del ${mySide === 'w' ? 'Bianco' : 'Nero'}. L'avversario risponde da solo.</span></div>
+        <section class="card comment" id="acm"><p class="mut">Ogni mossa giusta ti mostra il suo commento.</p></section>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ah">${ic('bulb')}Suggerimento</button><button class="btn ghost" id="ar">Ricomincia</button></div>`;
+      $('#ah').onclick = () => { if (!tr || tr.done) return; const g = apFen(a, apVar, tr.k), m = new Chess(g.fen()).move(sans[tr.k]); tr.hint = (tr.hint || 0) + 1; cg.setAutoShapes(tr.hint > 1 ? [{ orig: m.from, dest: m.to, brush: 'blue' }] : [{ orig: m.from, brush: 'blue' }]); };
+      $('#ar').onclick = startTrain;
+      startTrain();
+    }
+  }
+  function startTrain() {
+    tr = { k: 0, err: 0, ch: new Chess(), busy: false };
+    syncT(); if (mySide === 'b') autoReply();
+  }
+  function syncT(last, extra = {}) { const g = tr.ch, t = g.turn() === 'w' ? 'white' : 'black';
+    cg.set({ fen: g.fen(), turnColor: t, lastMove: last, check: g.inCheck() ? t : false, movable: { color: tr.done || tr.busy || g.turn() !== mySide ? undefined : t, dests: dests(g) }, highlight: { lastMove: true, check: true, custom: new Map() }, drawable: { autoShapes: [] }, ...extra }); }
+  function comment(k) { const c = $('#acm'); if (c) c.innerHTML = `<div class="lbl">${k % 2 === (mySide === 'w' ? 0 : 1) ? 'La tua mossa' : 'L\'avversario'}</div><h3 style="margin:6px 0 8px" class="num">${mvNo(k)}${IT(sans[k])}</h3><p>${v.c[k]}</p>`; }
+  function autoReply() {
+    tr.busy = true; syncT();
+    setTimeout(() => { if (!tr) return; const m = tr.ch.move(sans[tr.k]); comment(tr.k); tr.k++; tr.busy = false; snd(m.captured ? 'cap' : 'move'); syncT([m.from, m.to]); if (tr.k >= sans.length) doneT(); }, 600);
+  }
+  function trainMove(o, d) {
+    if (PLAY) return PLAY.move(o, d);
+    if (apTab !== 'allenati' || !tr || tr.done || tr.busy) return tr && syncT();
+    const test = new Chess(tr.ch.fen()); let m; try { m = test.move({ from: o, to: d, promotion: 'q' }); } catch (e) { return syncT(); }
+    const fb = $('#afb');
+    if (m.san === sans[tr.k]) {
+      tr.ch.move(m.san); comment(tr.k); tr.k++; tr.hint = 0; snd(m.captured ? 'cap' : 'move');
+      fb.className = 'fb ok'; fb.innerHTML = `${ic('check')}<span>Giusto: ${IT(m.san)}</span>`;
+      syncT([o, d]);
+      if (tr.k >= sans.length) return doneT();
+      autoReply();
+    } else {
+      tr.err++; snd('bad'); tr.busy = true;
+      fb.className = 'fb no'; fb.innerHTML = `${ic('x')}<span>${IT(m.san)} non è la mossa della teoria qui. Il pezzo torna indietro: riprova.${tr.err > 1 ? '<br><span class="small" style="font-weight:500">Usa il suggerimento se serve.</span>' : ''}</span>`;
+      cg.set({ movable: { color: undefined }, highlight: { custom: new Map([[d, 'err']]) } });
+      setTimeout(() => { tr.busy = false; const h = tr.ch.history({ verbose: true }), lm = h[h.length - 1]; syncT(lm ? [lm.from, lm.to] : undefined); }, 550);
+    }
+  }
+  function doneT() {
+    tr.done = true; syncT(); snd('ok');
+    S.learned = S.learned || {}; const L = new Set(learnedOf(a.id)); if (tr.err === 0) L.add(apVar); S.learned[a.id] = [...L]; save();
+    const fb = $('#afb'); fb.className = 'fb ok';
+    fb.innerHTML = `${ic('check')}<span>Variante completata${tr.err ? ` con ${tr.err} ${tr.err === 1 ? 'errore' : 'errori'}: rifalla senza errori per segnarla come imparata.` : ' senza errori: imparata!'}</span>`;
+    $('#acm').insertAdjacentHTML('afterend', `<div class="acts" style="margin:0"><button class="btn" id="ce">${ic('zap')}Continua contro Stockfish</button>${a.vars[apVar + 1] ? `<button class="btn pri" id="nv">Variante successiva: ${a.vars[apVar + 1].name} ${ic('arrow')}</button>` : ''}</div>`);
+    $('#ce').onclick = () => vsEngine(cg, $('#ap'), tr.ch.fen(), mySide, () => apertura());
+    const nv = $('#nv'); if (nv) nv.onclick = () => { apVar++; apPly = 0; apTab = 'idee'; apertura(); };
+  }
+  $('#st').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; apTab = b.dataset.t; tr = null; document.querySelectorAll('#st button').forEach(x => x.classList.toggle('on', x === b)); if (apTab === 'allenati') panel(); else show(apTab === 'idee' ? sans.length : apPly); };
+  $('#ap').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; apTab = b.dataset.go; document.querySelectorAll('#st button').forEach(x => x.classList.toggle('on', x.dataset.t === apTab)); tr = null; if (apTab === 'linea') show(0); else panel(); });
+  $('#actl').onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c;
+    if (apTab === 'idee') { apTab = 'linea'; document.querySelectorAll('#st button').forEach(x => x.classList.toggle('on', x.dataset.t === 'linea')); }
+    if (c === 'play') { let n = apPly >= sans.length ? 0 : apPly; show(n); apTimer = setInterval(() => { if (apPly >= sans.length) return clearInterval(apTimer); show(apPly + 1, true); }, 1300); return; }
+    show({ first: 0, prev: apPly - 1, next: apPly + 1, last: sans.length }[c]); };
+  const vs = $('#vs'); if (vs) vs.onclick = e => { const b = e.target.closest('[data-k]'); if (b) { apVar = +b.dataset.k; apPly = 0; apertura(); } };
+  const key = e => { if (apTab !== 'linea') return; if (e.key === 'ArrowLeft') show(apPly - 1); if (e.key === 'ArrowRight') show(apPly + 1); };
+  addEventListener('keydown', key); cleanup.push(() => { removeEventListener('keydown', key); clearInterval(apTimer); });
+  if (apTab === 'allenati') panel(); else show(apTab === 'idee' ? sans.length : apPly);
+}
+
+/* ---------- IMPARA ---------- */
+function impara() {
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>Impara</h1><p class="mut">Lezioni brevi, esempi animati ed esercizi presi prima dalle tue partite</p></div></div>
+  <section class="card path">
+    <div class="stack2"><div class="lbl">Percorso consigliato</div><h2>Il 38% dei tuoi errori gravi sono pezzi lasciati in presa: inizia da qui</h2>
+    <p class="mut">Ordinato in base ai temi su cui sbagli di più nelle ultime 50 partite.</p>
+    <div><button class="btn pri" data-l="presa">${ic('play')}Continua: Pezzi in presa</button></div></div>
+    <div class="steps">${[['presa','Pezzi in presa','2 di 6 esercizi'],['forchetta','Forchetta','3 errori tuoi con questo tema'],['ottava','Ottava traversa','2 errori tuoi con questo tema']].map(([id, t, s], i) => `<button class="step ${i ? '' : 'cur'}" data-l="${id}" style="border:0;text-align:left"><b class="k">${i + 1}</b><span><b>${t}</b><br><span class="mut small">${s}</span></span>${ic('next', 'mut')}</button>`).join('')}</div>
+  </section>
+  <h2 style="margin:30px 0 14px">Temi tattici e finali</h2>
+  <div class="lessons">${LES.map(l => `<button class="les" data-l="${l.id}"><div class="mini"><div class="board" data-fen="${l.fen}"></div></div><div><b>${l.t}</b><div class="meta" style="margin-top:4px"><span class="mut small">${l.done}/${l.tot} esercizi</span>${l.mine ? `<span class="chip" style="padding:2px 8px">${l.mine} dalle tue partite</span>` : ''}</div></div><div class="bar"><i style="width:${l.done / l.tot * 100}%"></i></div></button>`).join('')}</div>
+  <section class="card rep" style="margin-top:30px"><div><div class="lbl">Nuova sezione</div><h2 style="margin-top:6px">Aperture col Bianco e col Nero</h2><p class="mut" style="margin-top:8px">Caro-Kann, Siciliana, Francese, Italiana, Londra e altre: idee, linee commentate e allenamento.</p></div><a class="btn pri" href="#aperture">Vai alle aperture ${ic('arrow')}</a></section>
+  <p class="sample">Demo: i numeri sono di esempio. Gli esercizi extra arriveranno dal database puzzle di Lichess (licenza CC0), filtrato per tema e difficoltà.</p>`;
+  document.querySelectorAll('.les .board').forEach(el => makeBoard(el, { fen: el.dataset.fen, viewOnly: true, coordinates: false }));
+  $('#main').onclick = e => { const b = e.target.closest('[data-l]'); if (b && b.tagName === 'BUTTON') lesson(b.dataset.l); };
+  cleanup.push(() => { $('#main').onclick = null; });
+}
+function lesson(id) {
+  const l = LES.find(x => x.id === id);
+  const o = modal(`<div class="mhead"><h2>${l.t}</h2><button class="btn ghost" data-close aria-label="Chiudi">${ic('x')}</button></div>
+  <div class="les-body"><div><div class="board" id="lbd"></div>${l.mv.length ? `<button class="btn" id="lp" style="margin-top:10px;width:100%">${ic('play')}Guarda l'esempio</button>` : '<p class="mut small" style="margin-top:10px">Esempio animato in arrivo nella versione completa.</p>'}</div>
+  <div class="stack2"><p>${l.txt}</p>
+  <div class="card" style="padding:14px;background:var(--s2);border:0"><b>Esercizi</b><p class="mut small" style="margin-top:4px">${l.mine ? `${l.mine} dalle tue partite, poi ` : ''}40 dal database Lichess, livello 1200–1500</p></div>
+  <a class="btn pri" href="#puzzle" data-close>Inizia gli esercizi</a></div></div>`);
+  const cg = makeBoard(o.querySelector('#lbd'), { fen: l.fen, viewOnly: true });
+  const lp = o.querySelector('#lp');
+  if (lp && cg && Chess) lp.onclick = () => {
+    const ch = new Chess(l.fen); let k = 0; lp.disabled = true;
+    cg.set({ fen: l.fen, lastMove: undefined, drawable: { autoShapes: [] } });
+    const t = setInterval(() => {
+      if (k >= l.mv.length || !document.body.contains(lp)) { clearInterval(t); lp.disabled = false; lp.innerHTML = `${ic('play')}Rivedi l'esempio`; return; }
+      const [f, to] = l.mv[k]; const m = ch.move({ from: f, to, promotion: 'q' }); k++;
+      const shapes = k === 1 ? l.arrows.map(([a, b]) => ({ orig: a, dest: b, brush: 'red' })) : [];
+      cg.set({ fen: ch.fen(), lastMove: [f, to], check: ch.inCheck() ? (ch.turn() === 'w' ? 'white' : 'black') : false, drawable: { autoShapes: shapes } });
+      snd(ch.inCheck() ? 'check' : m.captured ? 'cap' : 'move');
+    }, 1100);
+  };
+}
+
+/* ---------- STATISTICHE ---------- */
+let seed = 7;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+function series(n, start, drift, noise) { let v = start; return Array.from({ length: n }, (_, i) => { v += drift / n + (rnd() - .5) * noise; return +v.toFixed(1); }); }
+function lineChart(el, sets, o = {}) {
+  if (!el) return;
+  const draw = () => {
+    const Wd = el.clientWidth, H = el.clientHeight; if (!Wd) return;
+    const all = sets.flatMap(s => s.d), lo = o.min ?? Math.min(...all) - 2, hi = o.max ?? Math.max(...all) + 2;
+    const L = o.spark ? 0 : 40, R = o.spark ? 0 : sets.some(s => s.l) ? 92 : 40, T = 8, B = o.spark ? 4 : 26;
+    const n = sets[0].d.length, x = i => L + i / (n - 1) * (Wd - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    let g = '';
+    if (!o.spark) { for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3; g += `<line x1="${L}" x2="${Wd - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)}${o.unit || ''}</text>`; }
+      (o.xl || []).forEach(([i, t]) => { if (Wd > 520 || i % 2 === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${t}</text>`; }); }
+    sets.forEach(s => {
+      const pts = s.d.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      if (s.fill) g += `<polygon points="${x(0)},${H - B} ${pts} ${x(n - 1)},${H - B}" fill="${s.c}" opacity=".12"/>`;
+      g += `<polyline points="${pts}" fill="none" stroke="${s.c}" stroke-width="${s.w || 2.5}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      if (!o.spark) g += `<circle cx="${x(n - 1)}" cy="${y(s.d[n - 1])}" r="4" fill="${s.c}"/><text x="${x(n - 1) + 8}" y="${y(s.d[n - 1]) + 4}" style="fill:var(--ink);font-weight:600">${s.l ? s.l + ' ' : ''}${Math.round(s.d[n - 1])}</text>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 ${Wd} ${H}">${g}</svg>`;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(el); cleanup.push(() => ro.disconnect());
+}
+function statistiche() {
+  seed = 11;
+  const months = [[0,'lug'],[4,'ago'],[8,'set'],[12,'ott'],[16,'nov'],[20,'dic']];
+  const acc = Array.from({ length: 22 }, (_, i) => +(70.8 + i * 6 / 21 + (i < 21 ? (rnd() - .5) * 2 : 0)).toFixed(1));
+  const weeks = Array.from({ length: 12 }, (_, i) => [3.2 - i * .08 + rnd() * .8, 1.6 - i * .05 + rnd() * .5, 1.4 - i * .05 + rnd() * .4]);
+  const mx = Math.max(...weeks.map(w => w[0] + w[1] + w[2]));
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>La tua precisione è salita di 6 punti da luglio</h1><p class="mut">Ultimi 6 mesi · 248 partite analizzate</p></div>
+  <div class="seg"><button>30 giorni</button><button class="on">6 mesi</button><button>Tutto</button></div></div>
+  <div class="kpis">
+    ${[['Precisione media','76,8%','+2,1 negli ultimi 30 giorni','up'],['Errori gravi per partita','0,9','−0,3 negli ultimi 30 giorni','up'],['Puzzle al primo tentativo','64%','+8 punti','up'],['Serie di giorni','7','record 12','']].map(k => `<section class="card kpi"><div class="lbl">${k[0]}</div><div class="big num" style="margin-top:6px">${k[1]}</div><div class="d ${k[3]}">${k[2]}</div></section>`).join('')}
+  </div>
+  <div class="two" style="margin-top:16px">
+    <section class="card"><h3>Precisione nel tempo</h3><p class="mut small">Media mobile su 10 partite</p><div class="fig" id="c1"></div></section>
+    <section class="card"><h3>Rating Chess.com</h3><p class="mut small">Dai dati delle partite</p><div class="fig" id="c2"></div></section>
+  </div>
+  <section class="card" style="margin-top:16px"><h3>Errori per partita, settimana per settimana</h3>
+    <div style="display:flex;align-items:flex-end;gap:6px;height:180px;margin-top:16px">${weeks.map(w => `<div style="flex:1;display:flex;flex-direction:column-reverse;height:${(w[0] + w[1] + w[2]) / mx * 100}%;border-radius:6px;overflow:hidden" title="${w.map(v => v.toFixed(1)).join(' / ')}"><i style="flex:${w[0]};background:var(--inac)"></i><i style="flex:${w[1]};background:var(--mist)"></i><i style="flex:${w[2]};background:var(--blun)"></i></div>`).join('')}</div>
+    <div class="legend"><span><i style="background:var(--inac)"></i>Imprecisioni</span><span><i style="background:var(--mist)"></i>Errori</span><span><i style="background:var(--blun)"></i>Errori gravi</span><span>12 settimane, dalla più vecchia alla più recente</span></div>
+  </section>
+  <div class="two" style="margin-top:16px">
+    <section class="card"><h3>Temi su cui sbagli di più</h3><div class="hbars">${[['Pezzi in presa',38],['Forchetta',21],['Ottava traversa',14],['Inchiodatura',11],['Finali',9],['Scoperta',7]].map(([t, v], i) => `<div class="hb ${i ? '' : 'hb1'}"><span>${t}</span><span class="tr"><i style="width:${v / 38 * 100}%"></i></span><b class="num">${v}%</b></div>`).join('')}</div></section>
+    <section class="card"><h3>Errori per fase</h3><p class="mut small">Media a partita · il mediogioco pesa di più</p>
+      <div class="phase">${[['Apertura',.6,.3,.2],['Mediogioco',1.9,1,.6],['Finale',1.1,.5,.4]].map(([t, a, b, c]) => `<div><div class="stk" style="height:150px"><i style="height:${a / 3.5 * 100}%;background:var(--inac)"></i><i style="height:${b / 3.5 * 100}%;background:var(--mist)"></i><i style="height:${c / 3.5 * 100}%;background:var(--blun)"></i></div><p style="margin-top:8px;font-weight:600">${t}</p><p class="mut small num">${(a + b + c).toFixed(1).replace('.', ',')} a partita</p></div>`).join('')}</div>
+      <h3 style="margin-top:22px">Per cadenza</h3>
+      <div class="hbars">${[['Blitz','71,2%',71.2],['Rapid','79,4%',79.4],['Bullet','62,0%',62]].map(([t, l, v]) => `<div class="hb"><span>${t}</span><span class="tr"><i style="width:${v}%;background:var(--acct)"></i></span><b class="num">${l.replace('%', '')}</b></div>`).join('')}</div>
+      <p class="mut small" style="margin-top:8px">Precisione media: in blitz sbagli quasi il doppio rispetto alla rapid.</p></section>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <section class="card"><h3>Errori e orologio</h3><p class="mut small">Dai tempi salvati da Chess.com in ogni partita</p>
+      <div class="hbars">${[['Più di 5 minuti',.4],['Tra 2 e 5 minuti',.7],['Tra 1 e 2 minuti',1.3],['Meno di 1 minuto',2.6]].map(([t, v], i) => `<div class="hb ${i === 3 ? 'hb1' : ''}"><span>${t}</span><span class="tr"><i style="width:${v / 2.6 * 100}%"></i></span><b class="num">${String(v).replace('.', ',')}</b></div>`).join('')}</div>
+      <p class="mut small" style="margin-top:10px">Errori gravi ogni 10 mosse. Sotto il minuto sbagli 6 volte di più: il 41% dei tuoi errori gravi arriva da mosse giocate in meno di 3 secondi.</p></section>
+    <section class="card"><h3>Errori ricorrenti</h3><p class="mut small">Errori simili raggruppati, ultime 50 partite</p>
+      <div class="devs" style="margin-top:12px">${[['blun','Non riprendi dopo uno scambio','Pezzo dell\'avversario lasciato libero dopo una cattura',4],['blun','Cavallo in f3 senza difesa','Dopo l\'arrocco corto, il cavallo resta attaccato da alfiere e donna',3],['mist','Re senza case di fuga','Matto o perdita di materiale sull\'ottava traversa',3]].map(([c, t, d, n]) => `<div class="dev"><span class="tag t-${c}">${n}×</span><div><b>${t}</b><p class="mut small">${d}</p></div><a class="btn sm" href="#puzzle">Allenati</a></div>`).join('')}</div></section>
+  </div>
+  <p class="sample">Demo: tutti i numeri di questa pagina sono di esempio.</p>`;
+  lineChart($('#c1'), [{ d: acc, c: 'var(--acct)', fill: true }], { unit: '%', xl: months });
+  lineChart($('#c2'), [{ d: series(22, 1340, 72, 22), c: 'var(--great)', l: 'Rapid' }, { d: series(22, 1190, 95, 30), c: 'var(--bril)', l: 'Blitz' }], { xl: months });
+}
+
+/* ---------- IMPOSTAZIONI ---------- */
+function impostazioni() {
+  const sw = (k, on, dis) => `<button class="sw" role="switch" aria-checked="${on}" data-k="${k}" ${dis ? 'disabled' : ''}></button>`;
+  $('#main').innerHTML = `
+  <div class="head"><div><h1>Impostazioni</h1><p class="mut">Tutto resta salvato su questo dispositivo</p></div></div>
+  <div class="set">
+    <section class="card"><h3>Account</h3>
+      <div class="row"><div><b>Username Chess.com</b><p class="mut small">Per sincronizzare e riconoscere il tuo colore</p></div><input type="text" id="un" value="${esc(S.user)}" autocomplete="off" autocapitalize="off"></div>
+      <div class="row"><div><b>Username Lichess</b><p class="mut small">Facoltativo, arriverà in una fase successiva</p></div><input type="text" id="ln" value="${esc(S.lichess)}" placeholder="non collegato"></div>
+      <div class="row"><div><b>Solo partite valutate</b></div>${sw('rated', S.rated)}</div>
+    </section>
+    <section class="card"><h3>Aspetto</h3>
+      <div class="row"><div><b>Tema</b></div><div class="seg" id="tm">${[['dark','Scuro'],['light','Chiaro'],['sistema','Sistema']].map(([v, t]) => `<button data-v="${v}" class="${S.theme === v ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+      <div class="row"><div><b>Scacchiera</b></div><div class="themes" id="bt">${[['legno','Legno','#ecd9b9','#b08661'],['ghiaccio','Ghiaccio','#dee3e6','#8ca2ad'],['torneo','Torneo','#eeeed2','#769656'],['ardesia','Ardesia','#c9ced4','#5f6873']].map(([v, t, a, b]) => `<button class="th ${S.board === v ? 'on' : ''}" data-v="${v}"><i style="background:conic-gradient(${b} 0 25%,${a} 0 50%,${b} 0 75%,${a} 0) 0 0/50% 50%"></i>${t}</button>`).join('')}</div></div>
+      <div class="row"><div><b>Pezzi</b><p class="mut small">Nella demo è disponibile solo Cburnett</p></div><div class="seg"><button class="on">Cburnett</button><button disabled>Merida</button><button disabled>Alpha</button></div></div>
+      <div style="max-width:300px;margin:8px 0 4px"><div class="board" id="prev"></div></div>
+      <div class="row"><div><b>Suoni</b><p class="mut small">Mossa, cattura, scacco, puzzle giusto e sbagliato</p></div>${sw('sound', S.sound)}</div>
+      <div class="row"><div><b>Animazioni</b></div>${sw('anim', S.anim)}</div>
+    </section>
+    <section class="card"><h3>Analisi e puzzle</h3>
+      <div class="row"><div><b>Profondità di Stockfish</b><p class="mut small">Più alta è più precisa ma più lenta</p></div><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dp" min="10" max="22" value="${S.depth}"><b class="num" id="dv">${S.depth}</b></span></div>
+      <div class="row"><div><b>Analizza dopo la sincronizzazione</b></div>${sw('auto', S.auto)}</div>
+      <div class="row"><div><b>Puzzle per sessione</b></div><div class="stepper"><button class="btn sm" id="pm" aria-label="Meno">−</button><b class="num" id="pv">${S.per}</b><button class="btn sm" id="pp" aria-label="Più">+</button></div></div>
+    </section>
+    <section class="card"><h3>Dati</h3>
+      <div class="row"><div><b>Backup</b><p class="mut small">248 partite, 112 puzzle, 12,4 MB</p></div><span class="chips"><button class="btn sm" id="ex1">${ic('down')}Esporta JSON</button><button class="btn sm" id="im1">${ic('up')}Importa</button></span></div>
+      <div class="row"><div><b>Spiegazioni con AI (Claude)</b><p class="mut small">Punto di estensione per il futuro, oggi le spiegazioni usano i template</p></div>${sw('ai', false, true)}</div>
+      <div class="row"><div><b>Cancella tutti i dati</b></div><button class="btn sm" style="color:var(--blun)" id="del">Cancella…</button></div>
+    </section>
+  </div>`;
+  makeBoard($('#prev'), { fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3', viewOnly: true, lastMove: ['f1', 'c4'] });
+  $('#main').querySelectorAll('.sw[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === 'ai') return; S[k] = !S[k]; b.setAttribute('aria-checked', S[k]); save(); if (S[k] && k === 'sound') snd('ok'); });
+  $('#tm').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.theme = b.dataset.v; save(); applyLook(); impostazioni(); };
+  $('#bt').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.board = b.dataset.v; save(); applyLook(); $('#bt').querySelectorAll('.th').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#un').onchange = e => { S.user = e.target.value.trim() || 'paoloxem'; save(); toast('Username salvato'); };
+  $('#ln').onchange = e => { S.lichess = e.target.value.trim(); save(); };
+  $('#dp').oninput = e => { S.depth = +e.target.value; $('#dv').textContent = S.depth; save(); };
+  const per = d => { S.per = Math.max(3, Math.min(30, S.per + d)); $('#pv').textContent = S.per; save(); };
+  $('#pm').onclick = () => per(-1); $('#pp').onclick = () => per(1);
+  $('#ex1').onclick = () => toast('Nell\'app vera scarica scacchiera-backup.json');
+  $('#im1').onclick = () => toast('Nell\'app vera sceglie un file di backup');
+  $('#del').onclick = () => { const o = modal(`<h2>Cancellare tutto?</h2><p class="mut" style="margin:10px 0 18px">Partite, analisi e progressi dei puzzle verranno eliminati da questo dispositivo. Esporta prima un backup se vuoi tenerli.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-close>Annulla</button><button class="btn" style="background:var(--blun);color:#fff;border:0" data-close id="cd">Cancella</button></div>`); o.querySelector('#cd').addEventListener('click', () => toast('Demo: nessun dato è stato cancellato')); };
+}
+
+/* ---------- coda di analisi simulata ---------- */
+let q = 35;
+setInterval(() => { q = q >= 100 ? 8 : q + 3; const b = $('#qb'); if (b) b.style.width = q + '%'; }, 900);
+
+shell(); route();
+}
+</script>
+</body>
+</html>

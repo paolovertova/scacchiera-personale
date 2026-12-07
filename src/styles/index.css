@@ -1,0 +1,107 @@
+@import 'tailwindcss';
+@import './scacchiera.css';
+@import './pezzi.css';
+
+/* Il tema si attiva con [data-theme] su <html> (niente light-dark(): non funziona sui Safari meno recenti). */
+:root,
+[data-theme='dark'] {
+  --bg: #0e1012;
+  --s1: #16191c;
+  --s2: #1e2226;
+  --s3: #272c31;
+  --line: #2a2f35;
+  --ink: #eef0f2;
+  --mut: #99a0a8;
+  --acc: #c6f432;
+  --acc-ink: #141a00;
+  --acct: #c6f432;
+  --ombra: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+[data-theme='light'] {
+  --bg: #f3f2ee;
+  --s1: #ffffff;
+  --s2: #eae8e2;
+  --s3: #dedbd3;
+  --line: #d9d6cd;
+  --ink: #15171a;
+  --mut: #5b6068;
+  --acc: #c6f432;
+  --acc-ink: #141a00;
+  --acct: #4b7400;
+  --ombra: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.06);
+  color-scheme: light;
+}
+
+/* Colori delle classi di mossa (usati dalla Fase 3 in poi) */
+:root {
+  --c-bril: #2fb3ff;
+  --c-great: #2bc4a0;
+  --c-best: #7fbf3f;
+  --c-exc: #8ac46a;
+  --c-good: #9aa59a;
+  --c-inac: #e9b62c;
+  --c-mist: #ff9636;
+  --c-blun: #ff4d4f;
+  --c-miss: #ef6fa6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-acc: var(--acc);
+  --color-acc-ink: var(--acc-ink);
+  --color-acct: var(--acct);
+  --color-blun: var(--c-blun);
+  --color-best: var(--c-best);
+  --color-inac: var(--c-inac);
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-titolo: 'Inter Tight Variable', 'Inter Tight', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --shadow-card: var(--ombra);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+body {
+  font-family: var(--font-sans);
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-titolo);
+  letter-spacing: -0.02em;
+}
+:focus-visible {
+  outline: 2px solid var(--acct);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Margini sicuri per iPhone/iPad in modalità app (notch e barra home) */
+.pb-sicuro {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+.pt-sicuro {
+  padding-top: env(safe-area-inset-top);
+}
+/* Modalità concentrazione: restano solo scacchiera e controlli essenziali */
+.concentrazione .nascondi-concentrazione {
+  display: none;
+}
