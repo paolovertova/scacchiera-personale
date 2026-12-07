@@ -213,8 +213,8 @@ function PartitaControMotore({ imp, onNuova }: { imp: Impostazione; onNuova: () 
   return (
     <>
       <IntestazionePagina titolo="Contro Stockfish" sottotitolo={`Livello ${LIVELLI[imp.livello].nome.toLowerCase()} · giochi col ${imp.colore === 'w' ? 'Bianco' : 'Nero'}`} />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 xl:max-w-[min(100%,calc(100dvh-200px),720px)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 lg:max-w-[min(100%,calc(100dvh-200px),720px)]">
           <p className={clsx('text-sm font-medium', pensa ? 'text-ink' : 'text-mut')} aria-live="polite">
             {esito ? esito.testo : pensa ? 'Stockfish sta pensando…' : tocca ? 'Tocca a te' : ''}
           </p>

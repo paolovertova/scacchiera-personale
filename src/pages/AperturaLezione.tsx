@@ -130,8 +130,8 @@ function Linea({ a, v, passo, mossaIniziale, onPasso }: { a: Apertura; v: number
   const mia = i >= 0 && (i % 2 === 0 ? 'w' : 'b') === a.side
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-330px),700px)] gap-3 xl:max-w-[min(100%,calc(100dvh-250px),700px)]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-330px),700px)] gap-3 lg:max-w-[min(100%,calc(100dvh-250px),700px)]">
         <Scacchiera fen={fen} orientamento={a.side === 'w' ? 'white' : 'black'} ultimaMossa={ultima} etichetta={`${a.name}, ${variante.name}: posizione dopo ${n} semimosse`} />
         <div className="grid grid-cols-[1fr_auto] gap-1.5">
           <ControlliMosse indice={n} totale={sans.length} onVai={vai} />
@@ -303,8 +303,8 @@ function Allenamento({ a, v, onVariante }: { a: Apertura; v: number; onVariante:
   const prossima = a.vars[s.variante + 1] ? s.variante + 1 : null
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-300px),700px)] xl:max-w-[min(100%,calc(100dvh-230px),700px)]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mx-auto w-full max-w-[min(100%,calc(100dvh-300px),700px)] lg:max-w-[min(100%,calc(100dvh-230px),700px)]">
         <Scacchiera
           fen={fen}
           orientamento={io === 'w' ? 'white' : 'black'}

@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /scacchiera-personale/
+          # facoltativo: la configurazione Firebase (Settings → Variables → FIREBASE_CONFIG), così non va incollata su ogni dispositivo
+          VITE_FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

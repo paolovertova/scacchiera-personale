@@ -3,7 +3,9 @@ import { Minimize2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { preparaAudio } from '../../lib/audio/suoni'
+import { SchermataAccesso } from '../../components/cloud/SchermataAccesso'
 import { creaPuzzleMancanti } from '../../lib/puzzle/archivio'
+import { useCloud } from '../../store/cloud'
 import { useImpostazioni } from '../../store/impostazioni'
 import { useInterfaccia } from '../../store/interfaccia'
 import { BarraSchede } from './BarraSchede'
@@ -15,11 +17,14 @@ export function Struttura() {
   const tema = useImpostazioni((s) => s.tema)
   const { concentrazione, setConcentrazione } = useInterfaccia()
   const { pathname } = useLocation()
+  const richiediAccesso = useImpostazioni((s) => s.richiediAccesso)
+  const { configurato, pronto, utente } = useCloud()
 
   // Applica il tema a <html>; "sistema" segue le preferenze del dispositivo
   // All'avvio: puzzle per le partite analizzate che non li hanno ancora (es. prima della Fase 5)
   useEffect(() => {
     creaPuzzleMancanti().catch(() => 0)
+    useCloud.getState().avvia() // accesso e sincronizzazione con il cloud, se configurato
   }, [])
 
   useEffect(() => {
@@ -40,9 +45,11 @@ export function Struttura() {
     setConcentrazione(false)
   }, [pathname, setConcentrazione])
 
+  if (richiediAccesso && configurato && !utente) return <SchermataAccesso caricamento={!pronto} />
+
   return (
     <div
-      className={clsx('min-h-dvh lg:grid lg:grid-cols-[240px_minmax(0,1fr)]', concentrazione && 'concentrazione lg:grid-cols-1')}
+      className={clsx('min-h-dvh lg:grid lg:grid-cols-[72px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)]', concentrazione && 'concentrazione lg:grid-cols-1 xl:grid-cols-1')}
       onPointerDownCapture={preparaAudio}
     >
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-acc focus:px-3 focus:py-2 focus:text-acc-ink">

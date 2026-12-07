@@ -2,6 +2,8 @@ import clsx from 'clsx'
 import { RotateCcw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Pezzo } from '../components/board/Pezzo'
+import { PannelloBackup } from '../components/cloud/PannelloBackup'
+import { PannelloCloud } from '../components/cloud/PannelloCloud'
 import { Bottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
@@ -31,7 +33,7 @@ export default function Impostazioni() {
 
   return (
     <>
-      <IntestazionePagina titolo="Impostazioni" sottotitolo="Tutto resta su questo dispositivo." />
+      <IntestazionePagina titolo="Impostazioni" sottotitolo="Senza cloud tutto resta su questo dispositivo." />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Sezione titolo="Aspetto">
           <Riga etichetta="Tema">
@@ -83,7 +85,7 @@ export default function Impostazioni() {
         </Sezione>
 
         <div className="grid gap-4">
-          <Sezione titolo="Account">
+          <Sezione titolo="Profili di gioco">
             <Campo
               id="cc"
               etichetta="Username Chess.com"
@@ -136,11 +138,13 @@ export default function Impostazioni() {
             />
           </Sezione>
 
+          <Sezione titolo="Cloud e sincronizzazione">
+            <PannelloCloud />
+          </Sezione>
+
           <Sezione titolo="Dati">
-            <p className="text-sm text-mut">
-              Partite e progressi sono salvati solo su questo dispositivo, senza account. L'esportazione e l'importazione di un backup arriveranno con la Fase 8.
-            </p>
-            <div className="mt-3">
+            <PannelloBackup />
+            <div className="py-2.5">
               <Bottone piccolo onClick={() => s.ripristina()}>
                 <RotateCcw aria-hidden="true" /> Ripristina le impostazioni
               </Bottone>

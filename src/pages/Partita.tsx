@@ -323,8 +323,8 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
           </Link>
         </div>
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className={clsx('mx-auto grid w-full gap-2', concentrazione ? 'max-w-[min(100%,calc(100dvh-200px))]' : 'max-w-[min(100%,calc(100dvh-340px),760px)] xl:max-w-[min(100%,calc(100dvh-250px),760px)]')}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className={clsx('mx-auto grid w-full gap-2', concentrazione ? 'max-w-[min(100%,calc(100dvh-200px))]' : 'max-w-[min(100%,calc(100dvh-340px),760px)] lg:max-w-[min(100%,calc(100dvh-250px),760px)]')}>
           <div className="pl-8">
             <BarraGiocatore {...giocatore(sopra)} />
           </div>
@@ -349,7 +349,7 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
           <div className="pl-8">
             <BarraGiocatore {...giocatore(sopra === 'w' ? 'b' : 'w')} />
           </div>
-          <div className={clsx('pl-8', concentrazione ? '' : 'xl:hidden')}>
+          <div className={clsx('pl-8', concentrazione ? '' : 'lg:hidden')}>
             <ControlliMosse indice={posizioneCorrente} totale={totale} onVai={vai} />
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-8">
@@ -384,7 +384,7 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
                 classi={classificate?.map((c) => c.classe)}
                 className="mt-3 max-h-72"
               />
-              <div className="mt-3 hidden xl:block">
+              <div className="mt-3 hidden lg:block">
                 <ControlliMosse indice={posizioneCorrente} totale={totale} onVai={vai} />
               </div>
             </Card>

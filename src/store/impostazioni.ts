@@ -17,6 +17,8 @@ export interface Impostazioni {
   profondita: number
   puzzlePerSessione: number
   soloValutate: boolean
+  /** Con il cloud attivo: chiede email e password all'apertura dell'app. */
+  richiediAccesso: boolean
 }
 
 export const PREDEFINITE: Impostazioni = {
@@ -31,6 +33,7 @@ export const PREDEFINITE: Impostazioni = {
   profondita: 15,
   puzzlePerSessione: 10,
   soloValutate: false,
+  richiediAccesso: false,
 }
 
 interface StatoImpostazioni extends Impostazioni {

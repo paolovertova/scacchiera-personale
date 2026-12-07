@@ -100,8 +100,8 @@ export default function ScacchieraLibera() {
           sottotitolo="Prova idee, ricostruisci posizioni e disegna frecce per calcolare."
         />
       )}
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className={clsx('mx-auto grid w-full gap-3', concentrazione ? 'max-w-[min(100%,calc(100dvh-140px))]' : 'max-w-[min(100%,calc(100dvh-290px),720px)] xl:max-w-[min(100%,calc(100dvh-200px),720px)]')}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className={clsx('mx-auto grid w-full gap-3', concentrazione ? 'max-w-[min(100%,calc(100dvh-140px))]' : 'max-w-[min(100%,calc(100dvh-290px),720px)] lg:max-w-[min(100%,calc(100dvh-200px),720px)]')}>
           <div className={clsx('grid gap-2.5', analisiOn ? 'grid-cols-[22px_minmax(0,1fr)]' : 'grid-cols-1')}>
           {analisiOn && <BarraValutazione probBianco={valLive ? probBianco(valLive) : null} testo={valLive ? formattaValutazione(valLive) : '…'} girata={orientamento === 'black'} />}
           <Scacchiera
@@ -118,7 +118,7 @@ export default function ScacchieraLibera() {
             etichetta={`Scacchiera: ${stato}`}
           />
           </div>
-          <div className="xl:hidden">
+          <div className="lg:hidden">
             <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -156,7 +156,7 @@ export default function ScacchieraLibera() {
               vuota="Muovi un pezzo per iniziare. Le mosse appariranno qui."
               className="max-h-64"
             />
-            <div className="mt-3 hidden xl:block">
+            <div className="mt-3 hidden lg:block">
               <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
             </div>
           </Card>

@@ -11,6 +11,7 @@ export type Fase = 'apertura' | 'mediogioco' | 'finale'
 export type Risultato = 'vinta' | 'persa' | 'patta' | 'sconosciuto'
 
 export interface Partita {
+  aggiornato?: number // ultima modifica (per la sincronizzazione)
   id: string // URL della partita (Chess.com/Lichess) o "pgn:<hash>" per i PGN senza link: evita i doppioni
   fonte: 'chesscom' | 'lichess' | 'pgn' | 'motore'
   pgn: string
@@ -53,6 +54,7 @@ export interface ValutazionePosizione {
 }
 
 export interface Analisi {
+  aggiornato?: number // ultima modifica (per la sincronizzazione)
   partitaId: string
   profondita: number
   posizioni: ValutazionePosizione[] // una per posizione: iniziale + dopo ogni semimossa
@@ -64,6 +66,7 @@ export interface Analisi {
 }
 
 export interface Puzzle {
+  aggiornato?: number // ultima modifica (per la sincronizzazione)
   id: string
   partitaId: string
   semimossa: number
@@ -86,6 +89,7 @@ export interface Puzzle {
 }
 
 export interface RipassoApertura {
+  aggiornato?: number // ultima modifica (per la sincronizzazione)
   id: string // es. "carokann:0"
   facilita: number
   intervallo: number
@@ -94,9 +98,28 @@ export interface RipassoApertura {
 }
 
 export interface Meta {
+  aggiornato?: number // ultima modifica (per la sincronizzazione)
   chiave: string
   valore: unknown
 }
+
+/** Record eliminato, ricordato per propagare l'eliminazione agli altri dispositivi (Fase 8). */
+export interface Eliminato {
+  chiave: string // "tabella:id"
+  tabella: TabellaSincronizzata
+  id: string
+  aggiornato: number
+}
+
+/** Tabelle copiate nel backup e sincronizzate tra dispositivi. */
+export const TABELLE = ['partite', 'analisi', 'puzzle', 'ripassiAperture', 'meta'] as const
+export type TabellaSincronizzata = (typeof TABELLE)[number]
+
+/** Chiavi di `meta` che restano su questo dispositivo (stato della sincronizzazione). */
+export const metaLocale = (chiave: string) => chiave.startsWith('cloud:')
+
+/** Durante la sincronizzazione le scritture arrivano da un altro dispositivo: niente nuovi timestamp. */
+export const statoSincronizzazione = { inCorso: false }
 
 export class DatabaseScacchiera extends Dexie {
   partite!: EntityTable<Partita, 'id'>
@@ -104,6 +127,7 @@ export class DatabaseScacchiera extends Dexie {
   puzzle!: EntityTable<Puzzle, 'id'>
   ripassiAperture!: EntityTable<RipassoApertura, 'id'>
   meta!: EntityTable<Meta, 'chiave'>
+  eliminati!: EntityTable<Eliminato, 'chiave'>
 
   constructor(nome = 'scacchiera-personale') {
     super(nome)
@@ -114,6 +138,28 @@ export class DatabaseScacchiera extends Dexie {
       ripassiAperture: '&id, scadenza',
       meta: '&chiave',
     })
+    this.version(2).stores({ eliminati: '&chiave, aggiornato' })
+
+    // Ogni modifica locale riceve un timestamp "aggiornato": serve a sapere cosa sincronizzare
+    for (const nomeTabella of TABELLE) {
+      const t = this.table(nomeTabella)
+      const locale = (obj: unknown) => nomeTabella === 'meta' && metaLocale((obj as Meta).chiave)
+      t.hook('creating', (_pk, obj: { aggiornato?: number }) => {
+        if (statoSincronizzazione.inCorso || locale(obj)) return
+        obj.aggiornato = Date.now()
+      })
+      t.hook('updating', (mods, _pk, obj) => {
+        if (statoSincronizzazione.inCorso || locale(obj) || 'aggiornato' in (mods as object)) return undefined
+        return { aggiornato: Date.now() }
+      })
+      t.hook('deleting', (pk) => {
+        if (statoSincronizzazione.inCorso || (nomeTabella === 'meta' && metaLocale(String(pk)))) return
+        const id = String(pk)
+        // dentro la stessa transazione se include "eliminati", altrimenti subito dopo
+        const record = { chiave: `${nomeTabella}:${id}`, tabella: nomeTabella, id, aggiornato: Date.now() }
+        setTimeout(() => void this.eliminati.put(record).catch(() => undefined), 0)
+      })
+    }
   }
 }
 

@@ -192,8 +192,8 @@ export function Risolutore({
   const mieMosse = Math.ceil(puzzle.soluzione.length / 2)
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 xl:max-w-[min(100%,calc(100dvh-200px),720px)]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 lg:max-w-[min(100%,calc(100dvh-200px),720px)]">
         <Scacchiera
           fen={fen}
           orientamento={colore === 'w' ? 'white' : 'black'}

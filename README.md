@@ -3,7 +3,8 @@
 App di scacchi in italiano per migliorare partendo dalle proprie partite: importa le partite da Chess.com,
 le analizza con Stockfish direttamente nel browser, spiega gli errori e li trasforma in puzzle da ripassare.
 
-Tutto gira sul dispositivo: niente account, niente server, niente costi. I dati restano in IndexedDB.
+Tutto gira sul dispositivo e i dati restano in IndexedDB. Facoltativo: login con email e password e sincronizzazione
+tra iPad e computer tramite un progetto Firebase gratuito (piano Spark), con regole che proteggono i dati di ogni utente.
 
 ## Stato
 
@@ -29,7 +30,10 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
   albero delle varianti e ripasso a intervalli), repertorio personale (dove esci dalla teoria), nomi delle aperture
   in italiano; 10 lezioni tattiche con esempio animato ed esercizi (prima i tuoi puzzle, poi esercizi verificati
   con Stockfish, poi a richiesta puzzle di Lichess, licenza CC0).
-- [ ] Fase 8 – Rifinitura, backup, Firebase (con login e sincronizzazione)
+- [x] **Fase 8 – Rifinitura e cloud**: backup in un file JSON (esporta e importa unendo i dati), login con email e
+  password (Firebase Authentication), sincronizzazione con Firestore tra dispositivi (vince la modifica più recente,
+  anche le eliminazioni), schermata di accesso facoltativa, configurazione per Firebase Hosting e regole di sicurezza,
+  scacchiera più grande su iPad in orizzontale.
 
 ## Comandi
 
@@ -42,6 +46,26 @@ npm run build    # build di produzione in dist/
 
 Per GitHub Pages la build usa `BASE_PATH=/scacchiera-personale/`; senza variabile la base è `/` (Firebase).
 
+## Cloud con Firebase (facoltativo, gratis)
+
+1. Su <https://console.firebase.google.com> crea un progetto (Google Analytics non serve).
+2. **Authentication → Inizia → Metodo di accesso → Email/password**: attivalo.
+   In **Impostazioni → Domini autorizzati** aggiungi `paolovertova.github.io`.
+3. **Firestore Database → Crea database** (modalità produzione, località `eur3` o vicina).
+   Nella scheda **Regole** incolla il contenuto di `firestore.rules` e pubblica.
+4. **Impostazioni progetto → Le tue app → Web (`</>`)**: registra l'app e copia il blocco `firebaseConfig`.
+5. Nell'app: **Impostazioni → Cloud e sincronizzazione**, incolla il blocco, salva, poi «Crea l'account».
+   Sull'altro dispositivo incolla lo stesso blocco e accedi con la stessa email.
+   In alternativa, su GitHub: **Settings → Secrets and variables → Actions → Variables**, crea `FIREBASE_CONFIG`
+   con il JSON della configurazione: la build lo include e non serve incollarlo.
+6. Con «Chiedi l'accesso all'apertura» l'app mostra i dati solo dopo il login.
+
+La configurazione web di Firebase non è segreta: a proteggere i dati sono le regole (`utenti/{uid}` leggibile e
+scrivibile solo da quell'utente). Il sito su GitHub Pages non contiene dati: partite e progressi stanno solo sui
+dispositivi e, se attivo, nel tuo Firestore.
+
+Per pubblicare anche su Firebase Hosting: `npm run build && npx firebase-tools deploy` (usa `firebase.json`).
+
 ## Struttura
 
 ```
@@ -49,9 +73,10 @@ src/
   app/          router, navigazione e struttura delle pagine
   components/   ui (bottoni, card…) e board (scacchiera, disegno, pezzi)
   pages/        una pagina per sezione
-  lib/          logica pura e testata (scacchi, import, partite, audio)
+  lib/          logica pura e testata (scacchi, import, analisi, spiegazioni, puzzle,
+                statistiche, aperture, impara, cloud, backup)
   hooks/        hook React condivisi
-  store/        impostazioni (zustand, salvate nel localStorage)
+  store/        impostazioni, coda di analisi, cloud (zustand)
   db/           schema Dexie (IndexedDB)
   styles/       temi, scacchiera e set di pezzi
 riferimenti/demo/  la demo di design usata come riferimento
