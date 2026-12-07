@@ -17,6 +17,7 @@ import { tempoFa } from '../lib/partite/formato'
 import { useImpostazioni } from '../store/impostazioni'
 import { useSincronizzazione } from '../store/sincronizzazione'
 import { useCodaAnalisi } from '../store/codaAnalisi'
+import { AvanzamentoAnalisi } from '../components/partite/AvanzamentoAnalisi'
 
 // I filtri restano impostati quando si apre una partita e si torna alla lista
 const useFiltri = create<{ filtri: Filtri; mostrate: number; set: (f: Partial<Filtri>) => void; altre: () => void }>()((set) => ({
@@ -59,7 +60,7 @@ export default function Partite() {
   const azioni = (
     <>
       {daAnalizzare.length > 0 && (
-        <Bottone onClick={() => aggiungiAnalisi(daAnalizzare.map((p) => p.id))}>
+        <Bottone onClick={() => aggiungiAnalisi([...daAnalizzare].sort((a, b) => (b.data ?? 0) - (a.data ?? 0)).map((p) => p.id))}>
           <Sparkles aria-hidden="true" /> Analizza {daAnalizzare.length === filtrate.length ? 'tutte' : 'queste'} ({daAnalizzare.length})
         </Bottone>
       )}
@@ -88,6 +89,7 @@ export default function Partite() {
       />
 
       <AvvisiSync />
+      <AvanzamentoAnalisi />
 
       {!username ? (
         <StatoVuoto

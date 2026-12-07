@@ -6,7 +6,7 @@ import { useCodaAnalisi } from '../../store/codaAnalisi'
 
 /** Avanzamento dell'analisi in background, visibile da tutte le pagine. */
 export function IndicatoreCoda({ compatto = false }: { compatto?: boolean }) {
-  const { coda, corrente } = useCodaAnalisi()
+  const { coda, corrente, completate } = useCodaAnalisi()
   if (!corrente) return null
   const perc = Math.round((corrente.fatte / Math.max(1, corrente.totali)) * 100)
   const altre = coda.length - 1
@@ -14,7 +14,7 @@ export function IndicatoreCoda({ compatto = false }: { compatto?: boolean }) {
     return (
       <Link to={percorsoPartita(corrente.id)} className="flex items-center gap-1.5 rounded-full bg-s2 px-2.5 py-1 text-[12px] font-semibold text-mut" aria-label={`Analisi in corso: ${perc}%`}>
         <Sparkles className="size-3.5 animate-pulse text-acct" aria-hidden="true" />
-        {perc}%{altre > 0 ? ` · +${altre}` : ''}
+        {altre > 0 ? `${completate + 1}/${completate + coda.length}` : `${perc}%`}
       </Link>
     )
   }
@@ -24,7 +24,7 @@ export function IndicatoreCoda({ compatto = false }: { compatto?: boolean }) {
         <Sparkles className="size-4 animate-pulse text-acct" aria-hidden="true" /> Analisi in corso
       </span>
       <span className="mt-0.5 block text-mut">
-        {perc}%{altre > 0 ? ` · altre ${altre} in coda` : ''}
+        {altre > 0 ? `Partita ${completate + 1} di ${completate + coda.length} · ${perc}%` : `${perc}%`}
       </span>
       <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-s3">
         <i className="block h-full rounded-full bg-acc transition-[width] duration-300" style={{ width: `${perc}%` }} />
