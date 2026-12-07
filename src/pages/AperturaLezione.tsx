@@ -35,7 +35,7 @@ function posizione(sans: string[], n: number) {
 }
 
 /** Lezione di un'apertura: le idee, la linea commentata, poi l'allenamento contro l'albero delle varianti. */
-/** Cosa sa Alfio di un'apertura: descrizione e idee. */
+/** Cosa sa Franci di un'apertura: descrizione e idee. */
 function fattiApertura(a: Apertura): Fatto[] {
   return [
     { domanda: 'Spiegami questa apertura', testo: `${a.name} (${a.start}). ${a.desc}` },
@@ -305,7 +305,7 @@ function Allenamento({ a, v, onVariante }: { a: Apertura; v: number; onVariante:
       return
     }
     suona('sbagliato')
-    // Alfio suggerisce l'idea della mossa attesa, senza dirla
+    // Franci suggerisce l'idea della mossa attesa, senza dirla
     const idea = a.vars[s.variante].c[s.giocate.length]
     if (idea) useAssistente.getState().dici(`Ricorda l’idea di questa mossa: «${idea}»`)
     setS((x) => ({

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 
-/** Alfio, il robottino allenatore: una testa con l'antenna a forma di alfiere. */
+/** Franci, il robottino allenatore: una testa con l'antenna a forma di alfiere. */
 export function Robot({ dimensione = 44, parla = false, pensa = false }: { dimensione?: number; parla?: boolean; pensa?: boolean }) {
   return (
     <svg width={dimensione} height={dimensione} viewBox="0 0 48 48" aria-hidden="true" className={clsx('shrink-0', pensa && 'robot-pensa')}>

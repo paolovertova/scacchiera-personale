@@ -33,13 +33,13 @@ export function Assistente() {
     <div className="pointer-events-none fixed right-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex flex-col items-end gap-2 lg:right-5 lg:bottom-5">
       {aperto && (
         <section
-          aria-label="Alfio, l’allenatore"
+          aria-label="Franci, l’allenatore"
           className="pointer-events-auto flex max-h-[min(560px,calc(100dvh-170px))] w-[min(380px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-line bg-s1 shadow-card lg:max-h-[min(600px,calc(100dvh-110px))]"
         >
           <header className="flex items-center gap-2.5 border-b border-line px-3.5 py-2.5">
             <Robot dimensione={34} pensa={pensa} />
             <div className="min-w-0 flex-1">
-              <p className="font-bold">Alfio</p>
+              <p className="font-bold">Franci</p>
               <p className="truncate text-[12px] text-mut">{contesto ? `Sto guardando: ${contesto.pagina}` : 'Il tuo allenatore'}</p>
             </div>
             {messaggi.length > 0 && (
@@ -95,8 +95,8 @@ export function Assistente() {
               <input
                 value={testo}
                 onChange={(e) => setTesto(e.target.value)}
-                placeholder="Chiedi ad Alfio…"
-                aria-label="Domanda per Alfio"
+                placeholder="Chiedi a Franci…"
+                aria-label="Domanda per Franci"
                 className="min-h-10 min-w-0 flex-1 rounded-xl border border-line bg-s2 px-3"
               />
               <button type="submit" disabled={pensa || !testo.trim()} className="grid size-10 place-items-center rounded-xl bg-acc text-acc-ink disabled:opacity-45" aria-label="Invia">
@@ -127,7 +127,7 @@ export function Assistente() {
         type="button"
         onClick={() => apri()}
         aria-expanded={aperto}
-        aria-label={aperto ? 'Chiudi Alfio' : 'Chiedi ad Alfio, il tuo allenatore'}
+        aria-label={aperto ? 'Chiudi Franci' : 'Chiedi a Franci, il tuo allenatore'}
         className={clsx('pointer-events-auto grid size-14 place-items-center rounded-full border border-line bg-s1 shadow-card transition-transform active:scale-95', fumetto && !aperto && 'robot-salta')}
       >
         <Robot dimensione={42} parla={!!fumetto && !aperto} pensa={pensa} />

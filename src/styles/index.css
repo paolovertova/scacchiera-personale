@@ -106,7 +106,7 @@ h3 {
   display: none;
 }
 
-/* Alfio, il robottino allenatore */
+/* Franci, il robottino allenatore */
 .robot-occhi {
   transform-origin: 24px 23.5px;
   animation: robot-sbatte 5s infinite;

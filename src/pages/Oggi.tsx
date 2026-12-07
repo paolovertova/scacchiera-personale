@@ -40,15 +40,15 @@ export default function Oggi() {
     [],
   )
 
-  // Alfio saluta una volta al giorno (la prima volta si presenta)
+  // Franci saluta una volta al giorno (la prima volta si presenta)
   useEffect(() => {
     if (!puzzle) return
     const oggi = new Date().toDateString()
-    const ultimo = localStorage.getItem('alfio-saluto')
+    const ultimo = localStorage.getItem('franci-saluto')
     if (ultimo === oggi) return
-    localStorage.setItem('alfio-saluto', oggi)
+    localStorage.setItem('franci-saluto', oggi)
     const chi = nome.split(' ')[0]
-    if (!ultimo) return useAssistente.getState().dici(`Ciao${chi ? ` ${chi}` : ''}, sono Alfio, il tuo allenatore! Toccami quando vuoi: ti spiego la posizione, le aperture e i tuoi errori.`)
+    if (!ultimo) return useAssistente.getState().dici(`Ciao${chi ? ` ${chi}` : ''}, sono Franci, il tuo allenatore! Toccami quando vuoi: ti spiego la posizione, le aperture e i tuoi errori.`)
     const cose = [puzzle.oggi && `${Math.min(puzzle.oggi, perSessione)} puzzle`, puzzle.aperture && `${puzzle.aperture} ${puzzle.aperture === 1 ? 'apertura' : 'aperture'} da ripassare`].filter(Boolean)
     useAssistente.getState().dici(`${saluto}${chi ? ` ${chi}` : ''}! ${cose.length ? `Oggi ti aspettano ${cose.join(' e ')}.` : 'Oggi sei in pari: gioca una partita e poi la rivediamo insieme.'}`)
   }, [puzzle, nome, saluto, perSessione])

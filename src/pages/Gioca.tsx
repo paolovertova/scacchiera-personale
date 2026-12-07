@@ -142,7 +142,7 @@ function PartitaControMotore({ imp, onNuova }: { imp: Impostazione; onNuova: () 
 
   useEffect(() => () => void (generazione.current++), [])
 
-  // Alfio guarda la partita: quando tocca a te ti avvisa delle minacce più gravi
+  // Franci guarda la partita: quando tocca a te ti avvisa delle minacce più gravi
   useContestoAssistente({
     pagina: `Partita di allenamento contro Stockfish (livello ${LIVELLI[imp.livello].nome.toLowerCase()})`,
     fen,

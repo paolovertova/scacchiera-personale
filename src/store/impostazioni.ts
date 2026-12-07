@@ -19,7 +19,7 @@ export interface Impostazioni {
   profondita: number
   puzzlePerSessione: number
   soloValutate: boolean
-  /** L'allenatore Alfio: compare, commenta da solo, chiave gratuita di Gemini per le domande libere. */
+  /** L'allenatore Franci: compare, commenta da solo, chiave gratuita di Gemini per le domande libere. */
   allenatore: boolean
   allenatoreParla: boolean
   chiaveGemini: string

@@ -187,7 +187,7 @@ export function Risolutore({
     }
     suona('sbagliato')
     esito.current.errori++
-    // al secondo errore Alfio dà un indizio, senza svelare la mossa
+    // al secondo errore Franci dà un indizio, senza svelare la mossa
     if (esito.current.errori === 2 && puzzle.soluzione[passo]) useAssistente.getState().dici(`Non mollare! ${indizio(fenPrima, puzzle.soluzione[passo])}`)
     setEvidenzia({ [m.to]: 'err' })
     setPerche(percheSbagliata(fenPrima, uci, passo === 0 ? puzzle.attesa : undefined, puzzle.soluzione.slice(passo), dopo))

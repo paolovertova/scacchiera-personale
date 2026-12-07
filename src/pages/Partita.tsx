@@ -258,7 +258,7 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
       ? { casa: mosse[indice - 1].a, contenuto: <SimboloClasse classe={classificate[indice - 1].classe} /> }
       : undefined
 
-  // Alfio, l'allenatore: sa quale mossa stai guardando e perché era un errore
+  // Franci, l'allenatore: sa quale mossa stai guardando e perché era un errore
   const erroreCorrente =
     analisi && classificate && !variante && !riprova && indice > 0 && CLASSI_ERRORE.includes(classificate[indice - 1].classe)
       ? spiegaSemimossa(mosse, analisi.posizioni, indice - 1)
@@ -281,7 +281,7 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
         : []),
     ],
   })
-  // Fermandoti su un tuo errore, Alfio te lo commenta (una volta per mossa)
+  // Fermandoti su un tuo errore, Franci te lo commenta (una volta per mossa)
   const giaDetti = useRef(new Set<number>())
   const dettoErrore = erroreCorrente?.frasi[0]
   useEffect(() => {

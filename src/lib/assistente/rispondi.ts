@@ -9,7 +9,7 @@ export type Valuta = (fen: string) => Promise<Linea[]>
 export type TemiDeboli = () => Promise<{ nome: string; quanti: number }[]>
 
 export const PRESENTAZIONE =
-  'Ciao, sono Alfio, il tuo allenatore! Ti seguo in tutta l’app: guardo la posizione con Stockfish e ti spiego cosa succede. Tocca una domanda qui sotto' as const
+  'Ciao, sono Franci, il tuo allenatore! Ti seguo in tutta l’app: guardo la posizione con Stockfish e ti spiego cosa succede. Tocca una domanda qui sotto' as const
 
 /** Risposte senza intelligenza artificiale: regole sugli scacchi + Stockfish. */
 export async function rispostaRegole(id: string, c: ContestoAssistente | null, valuta: Valuta, temi: TemiDeboli, conAi = false): Promise<string> {
