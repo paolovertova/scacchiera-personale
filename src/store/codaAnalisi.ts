@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { creaPuzzlePartita } from '../lib/puzzle/archivio'
 import { db } from '../db/db'
 import { analizzaPartita } from '../lib/analisi/analizza'
 import { Motore } from '../lib/motore/motore'
@@ -71,6 +72,8 @@ async function elabora() {
             sintesi: { precisione: analisi.precisione[c], imprecisioni: k.inac ?? 0, errori: k.mist ?? 0, gravi: k.blun ?? 0, perse: k.miss ?? 0 },
           })
         })
+        // I miei errori diventano puzzle (se si sa con che colore giocavo)
+        await creaPuzzlePartita(id).catch(() => 0)
       }
       set({ coda: stato().coda.filter((x) => x !== id), corrente: null })
     }

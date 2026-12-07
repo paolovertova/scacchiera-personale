@@ -19,7 +19,9 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
 - [x] **Fase 4 – Spiegazioni**: per ogni errore un “Perché” in italiano con i temi tattici (matto concesso, matto sulla
   traversa, pezzo in presa, forchetta, inchiodatura, infilata, scoperta, promozione, catture, matti e tattiche non visti),
   un consiglio e i temi ricorrenti nel riepilogo; punto d’aggancio per un’IA, disattivato (`src/lib/spiegazioni/ai.ts`).
-- [ ] Fase 5 – Puzzle dai propri errori con ripetizione spaziata
+- [x] **Fase 5 – Puzzle**: ogni errore, errore grave e occasione persa diventa un puzzle (anche a più mosse),
+  sessione del giorno con ripetizione spaziata SM-2, allenamento libero per fase e tema, mosse alternative accettate
+  se Stockfish conferma che vincono, casa rossa e pezzo che torna indietro, suggerimento e soluzione.
 - [ ] Fase 6 – Statistiche
 - [ ] Fase 7 – Impara e Aperture
 - [ ] Fase 8 – Rifinitura, backup, Firebase (con login e sincronizzazione)

@@ -23,6 +23,7 @@ import { classificaPartita, SOGLIE, type MossaGiocata } from '../lib/analisi/cla
 import { applicaLinea, mosseDaPgn } from '../lib/analisi/partita'
 import { CLASSI_ERRORE, riepilogoPartita } from '../lib/analisi/riepilogo'
 import { spiegaSemimossa, temiPartita } from '../lib/spiegazioni/partita'
+import { creaPuzzlePartita } from '../lib/puzzle/archivio'
 import { formattaValutazione, probBianco } from '../lib/analisi/valutazione'
 import { numeroMossa, sanItaliano } from '../lib/chess/notazione'
 import { motoreInterattivo, useMotoreLive } from '../hooks/useMotoreLive'
@@ -577,6 +578,15 @@ function SceltaColore({ partita }: { partita: TPartita }) {
       eloAvversario: c === 'w' ? partita.eloNero : partita.eloBianco,
       risultato: risultatoPerMe(partita.esito, c),
     })
+    // Con il colore giusto aggiorno la sintesi e creo i puzzle dai miei errori
+    const analisi = await db.analisi.get(partita.id)
+    if (analisi) {
+      const k = analisi.conteggi[c]
+      await db.partite.update(partita.id, {
+        sintesi: { precisione: analisi.precisione[c], imprecisioni: k.inac ?? 0, errori: k.mist ?? 0, gravi: k.blun ?? 0, perse: k.miss ?? 0 },
+      })
+      await creaPuzzlePartita(partita.id)
+    }
   }
   return (
     <Card className="border-inac/50 p-4">

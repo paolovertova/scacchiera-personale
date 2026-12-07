@@ -1,0 +1,283 @@
+import { Chess } from 'chess.js'
+import clsx from 'clsx'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { CheckCircle2, ChevronRight, Eye, Lightbulb, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { db, type Puzzle } from '../../db/db'
+import { motoreInterattivo } from '../../hooks/useMotoreLive'
+import { daValutazione } from '../../lib/analisi/analizza'
+import { sanDaUci } from '../../lib/analisi/partita'
+import { suona, suonoMossa } from '../../lib/audio/suoni'
+import { numeroMossa, sanItaliano } from '../../lib/chess/notazione'
+import { formattaData } from '../../lib/partite/formato'
+import { alternativaValida, eMatto } from '../../lib/puzzle/verifica'
+import { NOMI_TEMI, type Tema } from '../../lib/spiegazioni/spiega'
+import { lineaLeggibile } from '../revisione/PannelloMossa'
+import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
+import { Bottone } from '../ui/Bottone'
+import { Card } from '../ui/Card'
+import { percorsoPartita } from '../partite/RigaPartita'
+
+export interface EsitoPuzzle {
+  errori: number
+  aiuti: number
+  soluzioneVista: boolean
+}
+
+type Stato = 'gioca' | 'risponde' | 'verifico' | 'sbagliata' | 'risolto' | 'alternativa' | 'mostrata'
+
+/**
+ * Risoluzione di un puzzle: la mossa giusta fa rispondere l'avversario, quella sbagliata
+ * colora la casa di rosso e il pezzo torna indietro. Una mossa diversa dalla soluzione
+ * è accettata se Stockfish conferma che vince comunque. La scacchiera non resta mai bloccata.
+ */
+export function Risolutore({
+  puzzle,
+  onFinito,
+  onProssimo,
+  testoProssimo = 'Prossimo',
+}: {
+  puzzle: Puzzle
+  onFinito: (e: EsitoPuzzle) => void
+  onProssimo: () => void
+  testoProssimo?: string
+}) {
+  const colore = new Chess(puzzle.fen).turn()
+  const [fen, setFen] = useState(puzzle.fen)
+  const [passo, setPasso] = useState(0)
+  const [stato, setStato] = useState<Stato>('gioca')
+  const [ultima, setUltima] = useState<[string, string] | undefined>()
+  const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
+  const esito = useRef<EsitoPuzzle>({ errori: 0, aiuti: 0, soluzioneVista: false })
+  const finito = useRef(false)
+  const versione = useRef(0) // annulla le risposte in ritardo se il puzzle cambia
+  const fenPasso = useRef(puzzle.fen) // posizione in cui tocca a me, al passo corrente
+  const partita = useLiveQuery(() => db.partite.get(puzzle.partitaId), [puzzle.partitaId])
+
+  useEffect(() => {
+    versione.current++
+    fenPasso.current = puzzle.fen
+    setFen(puzzle.fen)
+    setPasso(0)
+    setStato('gioca')
+    setUltima(undefined)
+    setEvidenzia(undefined)
+    esito.current = { errori: 0, aiuti: 0, soluzioneVista: false }
+    finito.current = false
+  }, [puzzle.id, puzzle.fen])
+
+  function chiudi(s: Stato) {
+    setStato(s)
+    if (finito.current) return
+    finito.current = true
+    onFinito({ ...esito.current })
+  }
+
+  /** L'avversario gioca la sua risposta della soluzione. */
+  function risposta(fenOra: string, k: number) {
+    const v = versione.current
+    setStato('risponde')
+    setTimeout(() => {
+      if (v !== versione.current) return
+      const c = new Chess(fenOra)
+      const u = puzzle.soluzione[k]
+      const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+      suonoMossa(m.san)
+      fenPasso.current = c.fen()
+      setFen(c.fen())
+      setUltima([m.from, m.to])
+      setEvidenzia(undefined)
+      setPasso(k + 1)
+      setStato('gioca')
+    }, 450)
+  }
+
+  async function muovi(da: string, a: string, promozione?: PezzoPromozione) {
+    if (stato !== 'gioca' && stato !== 'sbagliata') return
+    const c = new Chess(fenPasso.current)
+    let m
+    try {
+      m = c.move({ from: da, to: a, promotion: promozione ?? 'q' })
+    } catch {
+      return setFen(fenPasso.current)
+    }
+    const uci = m.from + m.to + (m.promotion ?? '')
+    const fenPrima = fenPasso.current
+    setFen(c.fen())
+    setUltima([m.from, m.to])
+    const giusta = uci === puzzle.soluzione[passo] || eMatto(c.fen())
+    if (giusta) {
+      suona('giusto')
+      setEvidenzia({ [m.to]: 'good' })
+      if (passo + 1 >= puzzle.soluzione.length || eMatto(c.fen())) return chiudi('risolto')
+      return risposta(c.fen(), passo + 1)
+    }
+    suonoMossa(m.san)
+    // Mossa diversa: chiedo a Stockfish se vince lo stesso
+    const v = versione.current
+    setStato('verifico')
+    let valida = false
+    if (puzzle.attesa) {
+      try {
+        const r = await motoreInterattivo().cerca(c.fen(), { profondita: 14, tempo: 2500 })
+        valida = alternativaValida(puzzle.attesa, daValutazione(r.valutazione), colore)
+      } catch {
+        valida = false
+      }
+    }
+    if (v !== versione.current) return
+    if (valida) {
+      suona('giusto')
+      setEvidenzia({ [m.to]: 'good' })
+      return chiudi('alternativa')
+    }
+    suona('sbagliato')
+    esito.current.errori++
+    setEvidenzia({ [m.to]: 'err' })
+    setStato('sbagliata')
+    // il pezzo torna indietro: si può subito riprovare
+    setTimeout(() => {
+      if (v !== versione.current) return
+      setFen(fenPrima)
+      setUltima(undefined)
+    }, 650)
+  }
+
+  function suggerimento() {
+    const u = puzzle.soluzione[passo]
+    if (!u) return
+    esito.current.aiuti++
+    setEvidenzia({ [u.slice(0, 2)]: 'hint' })
+  }
+
+  function mostraSoluzione() {
+    esito.current.soluzioneVista = true
+    const v = ++versione.current
+    // riparto dalla posizione corrente e gioco il resto della soluzione, una mossa alla volta
+    const c = new Chess(fenPasso.current)
+    setFen(fenPasso.current)
+    const resto = puzzle.soluzione.slice(passo)
+    chiudi('mostrata')
+    resto.forEach((u, i) => {
+      setTimeout(() => {
+        if (v !== versione.current) return
+        try {
+          const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+          suonoMossa(m.san)
+          setFen(c.fen())
+          setUltima([m.from, m.to])
+          setEvidenzia(undefined)
+        } catch {
+          /* linea non più valida: mi fermo */
+        }
+      }, 250 + i * 700)
+    })
+  }
+
+  const fine = stato === 'risolto' || stato === 'alternativa' || stato === 'mostrata'
+  const nomeColore = colore === 'w' ? 'Bianco' : 'Nero'
+  const mattoIn = puzzle.attesa?.mate ? Math.abs(puzzle.attesa.mate) : null
+  const consegna =
+    mattoIn && puzzle.soluzione.length === mattoIn * 2 - 1
+      ? `Il ${nomeColore} dà matto in ${mattoIn}`
+      : puzzle.classe === 'miss'
+        ? `L’avversario ha sbagliato: approfittane col ${nomeColore}`
+        : `Tocca al ${nomeColore}: trova la mossa migliore`
+  const giocata = puzzle.mossaGiocata ? sanDaUci(puzzle.fen, puzzle.mossaGiocata) : null
+  const mieMosse = Math.ceil(puzzle.soluzione.length / 2)
+
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 xl:max-w-[min(100%,calc(100dvh-200px),720px)]">
+        <Scacchiera
+          fen={fen}
+          orientamento={colore === 'w' ? 'white' : 'black'}
+          mobile={fine || stato === 'risponde' || stato === 'verifico' ? 'nessuno' : colore === 'w' ? 'white' : 'black'}
+          onMossa={muovi}
+          ultimaMossa={ultima}
+          evidenzia={evidenzia}
+          etichetta={consegna}
+        />
+      </div>
+      <Card className="grid gap-4 p-4" aria-live="polite">
+        <div>
+          <p className="flex items-center gap-2 text-[17px] font-bold">
+            <span className={clsx('size-3.5 rounded-full border border-line', colore === 'w' ? 'bg-white' : 'bg-black')} aria-hidden="true" />
+            {consegna}
+          </p>
+          <p className="mt-1 text-sm text-mut">
+            {mieMosse > 1 ? `${mieMosse} mosse da trovare` : 'Una mossa da trovare'}
+          </p>
+        </div>
+
+        {stato === 'verifico' && <p className="text-sm text-mut">Mossa diversa dalla soluzione: chiedo a Stockfish se vince lo stesso…</p>}
+        {stato === 'sbagliata' && (
+          <p className="flex items-center gap-2 text-sm font-semibold text-blun">
+            <XCircle className="size-5" aria-hidden="true" /> Non è la mossa giusta: riprova.
+          </p>
+        )}
+        {stato === 'risolto' && (
+          <p className="flex items-center gap-2 font-semibold text-best">
+            <CheckCircle2 className="size-5" aria-hidden="true" /> {esito.current.errori === 0 && esito.current.aiuti === 0 ? 'Perfetto, risolto al primo colpo!' : 'Risolto!'}
+          </p>
+        )}
+        {stato === 'alternativa' && (
+          <p className="flex items-center gap-2 font-semibold text-best">
+            <CheckCircle2 className="size-5" aria-hidden="true" /> Anche questa mossa vince: Stockfish la approva.
+          </p>
+        )}
+        {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
+
+        {fine && (
+          <div className="grid gap-2 rounded-xl bg-s2 p-3 text-sm">
+            <p>
+              Soluzione: <span className="font-mono text-[13px]">{lineaLeggibile(puzzle.fen, puzzle.soluzione, 9)}</span>
+            </p>
+            {giocata && (
+              <p className="text-mut">
+                Nella partita avevi giocato {numeroMossa(puzzle.semimossa)} {sanItaliano(giocata)}.
+              </p>
+            )}
+            {puzzle.temi.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {puzzle.temi.map((t) => (
+                  <span key={t} className="rounded-full bg-s3 px-2 py-0.5 text-[12px] text-mut">
+                    {NOMI_TEMI[t as Tema] ?? t}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {!fine ? (
+            <>
+              <Bottone piccolo onClick={suggerimento} disabled={stato !== 'gioca' && stato !== 'sbagliata'}>
+                <Lightbulb aria-hidden="true" /> Suggerimento
+              </Bottone>
+              <Bottone piccolo variante="trasparente" onClick={mostraSoluzione} disabled={stato === 'verifico' || stato === 'risponde'}>
+                <Eye aria-hidden="true" /> Mostra soluzione
+              </Bottone>
+            </>
+          ) : (
+            <Bottone variante="primario" onClick={onProssimo}>
+              {testoProssimo} <ChevronRight aria-hidden="true" />
+            </Bottone>
+          )}
+        </div>
+
+        {partita && (
+          <p className="border-t border-line pt-3 text-[13px] text-mut">
+            Dalla tua partita contro <b className="text-ink">{partita.avversario}</b>
+            {partita.data ? ` · ${formattaData(partita.data)}` : ''} ·{' '}
+            <Link to={percorsoPartita(partita.id)} className="font-semibold text-acct">
+              apri la partita
+            </Link>
+          </p>
+        )}
+      </Card>
+    </div>
+  )
+}

@@ -59,6 +59,7 @@ export interface Analisi {
   precisione: { w: number; b: number }
   conteggi: { w: Partial<Record<Classe, number>>; b: Partial<Record<Classe, number>> }
   temi?: Record<number, Tema[]> // temi tattici degli errori, per semimossa (Fase 4)
+  puzzleGenerati?: boolean // i puzzle di questa partita sono già stati creati (Fase 5)
   creata: number
 }
 
@@ -70,6 +71,12 @@ export interface Puzzle {
   soluzione: string[] // UCI, alternando mia mossa e risposta dell'avversario
   temi: string[]
   fase: Fase
+  mossaGiocata?: string // l'errore commesso nella partita (UCI)
+  classe?: Classe
+  attesa?: { cp: number | null; mate: number | null } // valutazione con la soluzione, per accettare alternative
+  creato?: number
+  tentativi?: number
+  risolti?: number
   // ripetizione spaziata (SM-2)
   facilita: number
   intervallo: number
