@@ -60,7 +60,7 @@ export function PannelloAllenatore() {
             type="password"
             value={chiave}
             onChange={(e) => setChiave(e.target.value)}
-            placeholder="AIza…"
+            placeholder="Incolla qui la chiave"
             autoComplete="off"
             spellCheck={false}
             className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-s2 px-3"
