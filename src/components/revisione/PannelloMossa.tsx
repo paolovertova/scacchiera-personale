@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ChevronRight, Lightbulb, RotateCcw, Play } from 'lucide-react'
+import { ChevronRight, Lightbulb, RotateCcw, Play, MessageCircleQuestion, GraduationCap } from 'lucide-react'
 import type { ValutazionePosizione } from '../../db/db'
 import { sanItaliano, numeroMossa } from '../../lib/chess/notazione'
 import type { MossaClassificata, MossaGiocata } from '../../lib/analisi/classifica'
@@ -9,6 +9,7 @@ import { formattaValutazione } from '../../lib/analisi/valutazione'
 import { Bottone } from '../ui/Bottone'
 import { Card } from '../ui/Card'
 import { SimboloClasse } from './SimboloClasse'
+import { NOMI_TEMI, type Spiegazione } from '../../lib/spiegazioni/spiega'
 
 const FRASE: Record<string, string> = {
   bril: 'è brillante',
@@ -49,6 +50,7 @@ export function PannelloMossa({
   classificata,
   prima,
   dopo,
+  spiegazione,
   mia,
   onGiocaMigliore,
   onRiprova,
@@ -59,6 +61,7 @@ export function PannelloMossa({
   classificata?: MossaClassificata
   prima?: ValutazionePosizione
   dopo: ValutazionePosizione
+  spiegazione?: Spiegazione | null
   mia: boolean
   onGiocaMigliore: () => void
   onRiprova: () => void
@@ -106,6 +109,29 @@ export function PannelloMossa({
           {pct(classificata.probPrima)} → {pct(classificata.probDopo)}
         </b>
       </p>
+
+      {spiegazione && spiegazione.frasi.length > 0 && (
+        <div className="mt-3 rounded-xl border border-line p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <MessageCircleQuestion className="size-4 text-mut" aria-hidden="true" /> Perché
+            {spiegazione.temi.map((t) => (
+              <span key={t} className="rounded-full bg-s2 px-2 py-0.5 text-[11.5px] font-medium text-mut">
+                {NOMI_TEMI[t]}
+              </span>
+            ))}
+          </p>
+          <ul className="mt-1.5 space-y-1 text-sm">
+            {spiegazione.frasi.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+          {mia && spiegazione.consiglio && (
+            <p className="mt-2 flex gap-2 text-[13px] text-mut">
+              <GraduationCap className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {spiegazione.consiglio}
+            </p>
+          )}
+        </div>
+      )}
 
       {migliorSan && (
         <div className="mt-3 rounded-xl bg-s2 p-3">

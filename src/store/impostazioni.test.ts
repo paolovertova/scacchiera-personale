@@ -6,7 +6,7 @@ describe('impostazioni', () => {
 
   it('parte dai valori predefiniti', () => {
     const s = useImpostazioni.getState()
-    expect(s.usernameChessCom).toBe('paoloxem')
+    expect(s.usernameChessCom).toBe('')
     expect(s.profondita).toBe(15)
     expect(s.tema).toBe('scuro')
   })

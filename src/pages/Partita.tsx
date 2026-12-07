@@ -22,6 +22,7 @@ import { daValutazione, valutaFinale } from '../lib/analisi/analizza'
 import { classificaPartita, SOGLIE, type MossaGiocata } from '../lib/analisi/classifica'
 import { applicaLinea, mosseDaPgn } from '../lib/analisi/partita'
 import { CLASSI_ERRORE, riepilogoPartita } from '../lib/analisi/riepilogo'
+import { spiegaSemimossa, temiPartita } from '../lib/spiegazioni/partita'
 import { formattaValutazione, probBianco } from '../lib/analisi/valutazione'
 import { numeroMossa, sanItaliano } from '../lib/chess/notazione'
 import { motoreInterattivo, useMotoreLive } from '../hooks/useMotoreLive'
@@ -86,7 +87,15 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
 
   const { mosse, fens } = useMemo(() => mosseDaPgn(partita.pgn), [partita.pgn])
   const classificate = useMemo(() => (analisi ? classificaPartita(mosse, analisi.posizioni) : null), [analisi, mosse])
-  const riepilogo = useMemo(() => (classificate ? riepilogoPartita(mosse, classificate, fens, partita.colore) : null), [classificate, mosse, fens, partita.colore])
+  // Temi degli errori: salvati con l'analisi; per le analisi della Fase 3 si calcolano al volo
+  const temi = useMemo(
+    () => (analisi && classificate ? (analisi.temi ?? temiPartita(mosse, analisi.posizioni, classificate.map((c) => c.classe))) : {}),
+    [analisi, classificate, mosse],
+  )
+  const riepilogo = useMemo(
+    () => (classificate ? riepilogoPartita(mosse, classificate, fens, partita.colore, temi) : null),
+    [classificate, mosse, fens, partita.colore, temi],
+  )
   const probs = useMemo(() => analisi?.posizioni.map(probBianco) ?? null, [analisi])
 
   // Posizione mostrata
@@ -289,6 +298,9 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
           classificata={classificate[indice - 1]}
           prima={analisi.posizioni[indice - 1]}
           dopo={analisi.posizioni[indice]}
+          spiegazione={
+            indice > 0 && CLASSI_ERRORE.includes(classificate[indice - 1].classe) ? spiegaSemimossa(mosse, analisi.posizioni, indice - 1) : null
+          }
           mia={indice > 0 && mosse[indice - 1].colore === partita.colore}
           onGiocaMigliore={giocaMigliore}
           onRiprova={avviaRiprova}

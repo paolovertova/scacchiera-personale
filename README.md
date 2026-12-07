@@ -16,11 +16,13 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
 - [x] **Fase 3 – Revisione**: Stockfish 19 (WASM, in un Web Worker) con coda di analisi, classificazione delle mosse,
       precisione stile Lichess, barra e grafico della valutazione, varianti libere, "Gioca la migliore", "Riprova",
       riepilogo dell'allenatore, partite contro Stockfish (4 livelli) e analisi dal vivo nella scacchiera libera.
-- [ ] Fase 4 – Spiegazioni degli errori
+- [x] **Fase 4 – Spiegazioni**: per ogni errore un “Perché” in italiano con i temi tattici (matto concesso, matto sulla
+  traversa, pezzo in presa, forchetta, inchiodatura, infilata, scoperta, promozione, catture, matti e tattiche non visti),
+  un consiglio e i temi ricorrenti nel riepilogo; punto d’aggancio per un’IA, disattivato (`src/lib/spiegazioni/ai.ts`).
 - [ ] Fase 5 – Puzzle dai propri errori con ripetizione spaziata
 - [ ] Fase 6 – Statistiche
 - [ ] Fase 7 – Impara e Aperture
-- [ ] Fase 8 – Rifinitura, backup, Firebase
+- [ ] Fase 8 – Rifinitura, backup, Firebase (con login e sincronizzazione)
 
 ## Comandi
 

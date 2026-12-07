@@ -3,6 +3,8 @@ import { sanItaliano, numeroMossa } from '../chess/notazione'
 import type { MossaClassificata, MossaGiocata } from './classifica'
 import { dividiFasi, faseDi } from './fasi'
 import { sanDaUci } from './partita'
+import { NOMI_TEMI, type Tema } from '../spiegazioni/spiega'
+import { frasiTemiRicorrenti } from '../spiegazioni/partita'
 
 export const INFO_CLASSI: Record<Classe, { nome: string; simbolo: string; colore: string; plurale: string }> = {
   bril: { nome: 'Brillante', plurale: 'Brillanti', simbolo: '!!', colore: 'var(--c-bril)' },
@@ -44,7 +46,13 @@ function descriviMossa(m: MossaGiocata, i: number) {
  * Riepilogo "da allenatore": precisione per fase, momenti chiave e qualche frase in italiano.
  * `colore` = con che colore giocavo (null: si commentano le mosse del Bianco).
  */
-export function riepilogoPartita(mosse: MossaGiocata[], classificate: MossaClassificata[], fens: string[], colore: 'w' | 'b' | null): Riepilogo {
+export function riepilogoPartita(
+  mosse: MossaGiocata[],
+  classificate: MossaClassificata[],
+  fens: string[],
+  colore: 'w' | 'b' | null,
+  temi: Record<number, Tema[]> = {},
+): Riepilogo {
   const io = colore ?? 'w'
   const inizioFasi = dividiFasi(fens)
   const perFase: Riepilogo['perFase'] = {}
@@ -71,7 +79,7 @@ export function riepilogoPartita(mosse: MossaGiocata[], classificate: MossaClass
         indice: i,
         classe: c.classe,
         perdita: c.perdita,
-        testo: `${descriviMossa(m, i)}${INFO_CLASSI[c.classe].simbolo === '✗' ? '' : INFO_CLASSI[c.classe].simbolo}${meglio ? `: era meglio ${sanItaliano(meglio)}` : ''}`,
+        testo: `${descriviMossa(m, i)}${INFO_CLASSI[c.classe].simbolo === '✗' ? '' : INFO_CLASSI[c.classe].simbolo}${temi[i]?.length ? ` (${NOMI_TEMI[temi[i][0]].toLowerCase()})` : ''}${meglio ? `: era meglio ${sanItaliano(meglio)}` : ''}`,
       }
     })
 
@@ -90,7 +98,10 @@ export function riepilogoPartita(mosse: MossaGiocata[], classificate: MossaClass
     const decisivo = [...momenti].sort((a, b) => b.perdita - a.perdita)[0]
     frasi.push(`Il momento decisivo: ${decisivo.testo}.`)
   } else frasi.push('Nessun errore grave: ottima partita!')
-  if (gravi.length >= 2) frasi.push('Prima di ogni mossa controlla cosa può catturare o minacciare l’avversario: eviterai molti errori gravi.')
+  // Temi che tornano nei miei errori: frasi mirate al posto del consiglio generico
+  const ricorrenti = frasiTemiRicorrenti(mosse.map((m, i) => (m.colore === io ? (temi[i] ?? []) : [])))
+  frasi.push(...ricorrenti)
+  if (gravi.length >= 2 && ricorrenti.length === 0) frasi.push('Prima di ogni mossa controlla cosa può catturare o minacciare l’avversario: eviterai molti errori gravi.')
 
   // Errori dell'avversario sfruttati
   let suoiErrori = 0

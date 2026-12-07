@@ -47,5 +47,6 @@ Pubblicazione: GitHub Pages durante lo sviluppo, Firebase Hosting in Fase 8.
 ## Fase 8 – Rifinitura
 - PWA installabile, suoni, backup JSON, prestazioni, Firebase Hosting (COOP/COEP se passiamo a Stockfish multi-thread)
 - Layout iPad orizzontale con scacchiera più grande
+- Login con Firebase Authentication (email e password) e sincronizzazione dei dati su Firestore tra iPad e computer, protetti da regole per utente
 
 Ogni fase: test Vitest sulla logica, commit e push, link da provare in Safari.

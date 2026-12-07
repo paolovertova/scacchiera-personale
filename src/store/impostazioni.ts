@@ -26,7 +26,7 @@ export const PREDEFINITE: Impostazioni = {
   suoni: true,
   animazioni: true,
   coordinate: true,
-  usernameChessCom: 'paoloxem',
+  usernameChessCom: '',
   usernameLichess: '',
   profondita: 15,
   puzzlePerSessione: 10,

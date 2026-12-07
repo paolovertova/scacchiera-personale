@@ -2,6 +2,7 @@ import { Chess } from 'chess.js'
 import type { Analisi, Classe, ValutazionePosizione } from '../../db/db'
 import type { Valutazione } from '../motore/motore'
 import { classificaPartita } from './classifica'
+import { temiPartita } from '../spiegazioni/partita'
 import { mosseDaPgn } from './partita'
 import { precisionePartita } from './precisione'
 import { probBianco } from './valutazione'
@@ -65,6 +66,7 @@ export async function analizzaPartita(
     posizioni,
     precisione: precisionePartita(posizioni.map(probBianco), classificate, colori),
     conteggi: contaClassi(classificate.map((c) => c.classe), colori),
+    temi: temiPartita(mosse, posizioni, classificate.map((c) => c.classe)),
     creata: Date.now(),
   }
 }

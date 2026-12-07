@@ -1,3 +1,4 @@
+import type { Tema } from '../lib/spiegazioni/spiega'
 import Dexie, { type EntityTable } from 'dexie'
 
 /**
@@ -57,6 +58,7 @@ export interface Analisi {
   posizioni: ValutazionePosizione[] // una per posizione: iniziale + dopo ogni semimossa
   precisione: { w: number; b: number }
   conteggi: { w: Partial<Record<Classe, number>>; b: Partial<Record<Classe, number>> }
+  temi?: Record<number, Tema[]> // temi tattici degli errori, per semimossa (Fase 4)
   creata: number
 }
 
