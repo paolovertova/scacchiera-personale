@@ -55,7 +55,7 @@ export function PannelloAllenatore() {
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="font-semibold text-acct">
             aistudio.google.com/apikey
           </a>{' '}
-          con il tuo account Google («Create API key»), poi incollala qui. Resta solo su questo dispositivo. Le domande e la posizione vengono inviate a Google; con
+          con il tuo account Google («Create API key»), poi incollala qui. Resta solo su questo dispositivo. Le domande, la posizione e un riassunto delle tue partite (rating, aperture, errori) vengono inviati a Google; con
           il piano gratuito Google può usarle per migliorare i suoi servizi.
         </p>
         <div className="flex gap-2">

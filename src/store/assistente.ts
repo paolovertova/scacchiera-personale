@@ -7,6 +7,8 @@ import { rispostaRegole, type Valuta } from '../lib/assistente/rispondi'
 import { Motore } from '../lib/motore/motore'
 import type { Linea } from '../lib/motore/uci'
 import { NOMI_TEMI, type Tema } from '../lib/spiegazioni/spiega'
+import { profiloGiocatore } from '../lib/assistente/profilo'
+import { calcolaStatistiche } from '../lib/statistiche/calcola'
 import { useImpostazioni } from './impostazioni'
 
 interface StatoAssistente {
@@ -49,6 +51,17 @@ const temiDeboli = async () => {
     .map(([t, quanti]) => ({ nome: NOMI_TEMI[t as Tema] ?? t, quanti }))
 }
 
+// Il profilo del giocatore per Gemini: si ricalcola al massimo ogni 5 minuti
+let profilo: { testo: string; quando: number } | null = null
+const profiloAttuale = async () => {
+  if (profilo && Date.now() - profilo.quando < 5 * 60_000) return profilo.testo
+  const [partite, analisi, puzzle] = await Promise.all([db.partite.toArray(), db.analisi.toArray(), db.puzzle.toArray()])
+  const stat = calcolaStatistiche(partite, new Map(analisi.map((a) => [a.partitaId, a])))
+  const { nome, usernameChessCom } = useImpostazioni.getState()
+  profilo = { testo: profiloGiocatore({ nome, utente: usernameChessCom, stat, partite, puzzle }), quando: Date.now() }
+  return profilo.testo
+}
+
 let timerFumetto: ReturnType<typeof setTimeout> | undefined
 
 export const useAssistente = create<StatoAssistente>()((set, get) => ({
@@ -82,8 +95,11 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
         // domande pronte: rispondono le regole (veloci, gratis, senza Internet)
         risposta = await rispostaRegole(id, contesto, valuta, temiDeboli, !!chiaveGemini)
       } else if (chiaveGemini) {
-        const linee = contesto?.fen ? await valuta(contesto.fen).catch(() => null) : null
-        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloValido(modelloGemini), domanda: testo, contesto, linee, storia })
+        const [linee, chiSono] = await Promise.all([
+          contesto?.fen ? valuta(contesto.fen).catch(() => null) : null,
+          profiloAttuale().catch(() => undefined),
+        ])
+        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloValido(modelloGemini), domanda: testo, contesto, linee, storia, profilo: chiSono })
       } else {
         risposta =
           'Per rispondere a domande scritte liberamente mi serve una chiave gratuita di Google Gemini (Impostazioni → Allenatore). Intanto puoi usare le domande pronte qui sotto.'
