@@ -35,6 +35,8 @@ export interface PropsScacchiera {
   className?: string
   /** Bollino sopra una casa (es. la classe dell'ultima mossa nella revisione). */
   simbolo?: { casa: string; contenuto: React.ReactNode }
+  /** Forza le coordinate (es. niente coordinate nelle miniature); di base segue le impostazioni. */
+  conCoordinate?: boolean
 }
 
 const LETTERE = { q: 'Q', r: 'R', b: 'B', n: 'N' } as const
@@ -59,6 +61,7 @@ export function Scacchiera({
   etichetta = 'Scacchiera',
   className,
   simbolo,
+  conCoordinate,
 }: PropsScacchiera) {
   const holder = useRef<HTMLDivElement>(null)
   const el = useRef<HTMLDivElement>(null)
@@ -98,7 +101,7 @@ export function Scacchiera({
       turnColor: turno,
       check: chess?.inCheck() ? turno : false,
       lastMove: ultimaMossa as Key[] | undefined,
-      coordinates: coordinate,
+      coordinates: conCoordinate ?? coordinate,
       animation: { enabled: animazioni, duration: 220 },
       highlight: {
         lastMove: true,
@@ -115,7 +118,7 @@ export function Scacchiera({
       selectable: { enabled: !!colMobile },
       premovable: { enabled: false },
     }
-  }, [fen, orientamento, mobile, ultimaMossa, evidenzia, chess, animazioni, coordinate, onForme])
+  }, [fen, orientamento, mobile, ultimaMossa, evidenzia, chess, animazioni, coordinate, conCoordinate, onForme])
 
   // Creazione e distruzione di chessground
   useEffect(() => {
@@ -150,10 +153,17 @@ export function Scacchiera({
   }, [])
 
   // Aggiornamento della posizione e delle opzioni
+  const eraSoloVista = useRef(config.viewOnly)
   useEffect(() => {
     const api = cg.current
     if (!api) return
     api.set(config)
+    // chessground collega i tocchi solo quando ridisegna tutto: se la scacchiera passa da
+    // "solo da guardare" a "mobile" (o viceversa) serve un redrawAll, altrimenti resta bloccata
+    if (eraSoloVista.current !== config.viewOnly) {
+      eraSoloVista.current = config.viewOnly
+      api.redrawAll()
+    }
     // set({fen}) cancella le forme disegnate: le rimettiamo
     api.setShapes(([...(forme ?? []), ...(anteprima ? [anteprima] : [])]).map(aShape))
   }, [config, forme, anteprima])

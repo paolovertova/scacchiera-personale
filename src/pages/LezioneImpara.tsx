@@ -1,0 +1,197 @@
+import { Chess } from 'chess.js'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeft, ArrowRight, CloudDownload, Pause, Play, RotateCcw, Trophy } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { Scacchiera } from '../components/board/Scacchiera'
+import type { Forma } from '../lib/chess/disegno'
+import { Risolutore, type EsitoPuzzle } from '../components/puzzle/Risolutore'
+import { Bottone } from '../components/ui/Bottone'
+import { Card } from '../components/ui/Card'
+import { db, type Puzzle } from '../db/db'
+import { suonoMossa } from '../lib/audio/suoni'
+import { LEZIONI, type EsercizioLezione, type Lezione } from '../lib/impara/lezioni'
+import { scaricaPuzzleLichess } from '../lib/impara/lichess'
+import { registraTentativo } from '../lib/puzzle/archivio'
+import { chiaveProgressi } from './Impara'
+import NonTrovata from './NonTrovata'
+
+/** Un esercizio della lezione nel formato del risolutore dei puzzle. */
+const comePuzzle = (e: EsercizioLezione): Puzzle => ({
+  id: e.id,
+  partitaId: '',
+  semimossa: 0,
+  fen: e.fen,
+  soluzione: e.soluzione,
+  temi: [],
+  fase: 'mediogioco',
+  attesa: e.attesa.cp === null && e.attesa.mate === null ? undefined : e.attesa,
+  facilita: 2.5,
+  intervallo: 0,
+  ripetizioni: 0,
+  scadenza: 0,
+})
+
+type Voce = { tipo: 'mio'; puzzle: Puzzle } | { tipo: 'lezione' | 'lichess'; esercizio: EsercizioLezione }
+
+export default function LezioneImpara() {
+  const { id } = useParams()
+  const l = LEZIONI.find((x) => x.id === id)
+  if (!l) return <NonTrovata />
+  return <Contenuto key={l.id} l={l} />
+}
+
+function Contenuto({ l }: { l: Lezione }) {
+  const [inEsercizi, setInEsercizi] = useState(false)
+  return (
+    <>
+      <div className="mb-5">
+        <Link to="/impara" className="inline-flex items-center gap-1 text-sm text-mut hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden="true" /> Impara
+        </Link>
+        <h1 className="mt-1 text-[clamp(26px,3.5vw,36px)] leading-tight font-extrabold">{l.titolo}</h1>
+      </div>
+      {inEsercizi ? <Esercizi l={l} onIndietro={() => setInEsercizi(false)} /> : <Spiegazione l={l} onEsercizi={() => setInEsercizi(true)} />}
+    </>
+  )
+}
+
+/** Il testo della lezione con l'esempio animato. */
+function Spiegazione({ l, onEsercizi }: { l: Lezione; onEsercizi: () => void }) {
+  const [n, setN] = useState(0)
+  const [va, setVa] = useState(true)
+  const passi = useMemo(() => {
+    const c = new Chess(l.esempio.fen)
+    const r = [{ fen: c.fen(), ultima: undefined as [string, string] | undefined, san: '' }]
+    for (const [da, a] of l.esempio.mosse) {
+      const m = c.move({ from: da, to: a, promotion: 'q' })
+      r.push({ fen: c.fen(), ultima: [da, a], san: m.san })
+    }
+    return r
+  }, [l])
+  useEffect(() => {
+    if (!va || passi.length < 2) return
+    const t = setTimeout(() => setN((x) => (x + 1) % passi.length), n === passi.length - 1 ? 2600 : 1300)
+    return () => clearTimeout(t)
+  }, [va, n, passi.length])
+  useEffect(() => {
+    if (n > 0) suonoMossa(passi[n].san)
+  }, [n, passi])
+  const frecce: Forma[] = n === passi.length - 1 || passi.length === 1 ? [] : l.esempio.frecce.map(([a, b]) => ({ orig: a, dest: b, brush: 'green' }))
+  const orientamento = new Chess(l.esempio.fen).turn() === 'w' ? 'white' : 'black'
+
+  return (
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-300px),600px)] gap-2">
+        <Scacchiera fen={passi[n].fen} orientamento={orientamento} ultimaMossa={passi[n].ultima} frecceAuto={n > 0 ? frecce : []} etichetta={`Esempio: ${l.titolo}`} />
+        {passi.length > 1 && (
+          <div className="flex gap-2">
+            <Bottone piccolo onClick={() => setVa(!va)} aria-label={va ? 'Ferma l’esempio' : 'Riproduci l’esempio'}>
+              {va ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+            </Bottone>
+            <Bottone
+              piccolo
+              variante="trasparente"
+              onClick={() => {
+                setN(0)
+                setVa(true)
+              }}
+            >
+              <RotateCcw aria-hidden="true" /> Da capo
+            </Bottone>
+          </div>
+        )}
+      </div>
+      <Card className="grid content-start gap-4">
+        <p className="text-[17px] leading-relaxed">{l.testo}</p>
+        <Bottone variante="primario" onClick={onEsercizi}>
+          Agli esercizi <ArrowRight aria-hidden="true" />
+        </Bottone>
+      </Card>
+    </div>
+  )
+}
+
+/** Esercizi: prima i miei puzzle con questo tema, poi quelli della lezione, poi (a richiesta) Lichess. */
+function Esercizi({ l, onIndietro }: { l: Lezione; onIndietro: () => void }) {
+  const miei = useLiveQuery(async () => (await db.puzzle.toArray()).filter((p) => p.temi.some((t) => (l.temi as string[]).includes(t))).slice(0, 6), [l])
+  const [online, setOnline] = useState<EsercizioLezione[]>([])
+  const [scarico, setScarico] = useState<string | null>(null)
+  const [pos, setPos] = useState(0)
+  const [risolti, setRisolti] = useState(0)
+  const elenco: Voce[] = useMemo(
+    () => [
+      ...(miei ?? []).map((p) => ({ tipo: 'mio' as const, puzzle: p })),
+      ...l.esercizi.map((e) => ({ tipo: 'lezione' as const, esercizio: e })),
+      ...online.map((e) => ({ tipo: 'lichess' as const, esercizio: e })),
+    ],
+    [miei, l, online],
+  )
+
+  async function finito(v: Voce, e: EsitoPuzzle) {
+    const ok = !e.soluzioneVista && e.errori === 0
+    if (ok) setRisolti((x) => x + 1)
+    if (v.tipo === 'mio') await registraTentativo(v.puzzle.id, e)
+    if (v.tipo === 'lezione' && ok) {
+      const chiave = chiaveProgressi(l.id)
+      const prima = ((await db.meta.get(chiave))?.valore as string[] | undefined) ?? []
+      if (!prima.includes(v.esercizio.id)) await db.meta.put({ chiave, valore: [...prima, v.esercizio.id] })
+    }
+  }
+
+  async function altroDaLichess() {
+    setScarico('Scarico un puzzle da Lichess…')
+    try {
+      const e = await scaricaPuzzleLichess(l.lichess)
+      if (!e) throw new Error('puzzle non valido')
+      setOnline((x) => [...x, e])
+      setPos(elenco.length)
+      setScarico(null)
+    } catch {
+      setScarico('Non riesco a raggiungere Lichess: controlla la connessione e riprova.')
+    }
+  }
+
+  if (miei === undefined) return null
+  const corrente = elenco[pos]
+  if (!corrente) {
+    return (
+      <Card className="mx-auto grid max-w-lg justify-items-center gap-3 py-10 text-center">
+        <Trophy className="size-12 text-acct" aria-hidden="true" />
+        <h2 className="text-[22px] font-bold">
+          Esercizi finiti: {risolti} su {elenco.length} al primo colpo
+        </h2>
+        <p className="text-sm text-mut">Vuoi allenarti ancora su questo tema? Prendo altri puzzle dal database di Lichess.</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Bottone variante="primario" onClick={altroDaLichess} disabled={!!scarico && scarico.endsWith('…')}>
+            <CloudDownload aria-hidden="true" /> Altro esercizio da Lichess
+          </Bottone>
+          <Bottone onClick={onIndietro}>Rileggi la lezione</Bottone>
+        </div>
+        {scarico && <p className="text-sm text-mut">{scarico}</p>}
+      </Card>
+    )
+  }
+
+  const etichetta = corrente.tipo === 'mio' ? 'Dalla tua partita' : corrente.tipo === 'lichess' ? 'Da Lichess' : 'Esercizio della lezione'
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Bottone piccolo variante="trasparente" onClick={onIndietro}>
+          <ArrowLeft aria-hidden="true" /> Lezione
+        </Bottone>
+        <span className="text-mut">
+          {etichetta} · {pos + 1} di {elenco.length}
+        </span>
+      </div>
+      <Risolutore
+        key={`${pos}`}
+        puzzle={corrente.tipo === 'mio' ? corrente.puzzle : comePuzzle(corrente.esercizio)}
+        ultimaIniziale={corrente.tipo === 'mio' ? undefined : corrente.esercizio.ultima}
+        onFinito={(e) => finito(corrente, e)}
+        onProssimo={() => setPos(pos + 1)}
+        testoProssimo={pos + 1 >= elenco.length ? 'Fine' : 'Prossimo'}
+      />
+    </>
+  )
+}

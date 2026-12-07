@@ -1,3 +1,4 @@
+import { traduciApertura } from '../../lib/aperture/nomi'
 import clsx from 'clsx'
 import { ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -42,7 +43,7 @@ export function RigaPartita({ p }: { p: Partita }) {
           {p.eloAvversario && <span className="shrink-0 text-sm font-normal text-mut">({p.eloAvversario})</span>}
         </span>
         <span className="block truncate text-[13px] text-mut">
-          {p.apertura ?? (p.eco ? `ECO ${p.eco}` : `${p.semimosse} semimosse`)}
+          {traduciApertura(p.apertura) ?? (p.eco ? `ECO ${p.eco}` : `${p.semimosse} semimosse`)}
           <span className="sm:hidden"> · {formattaData(p.data)}</span>
         </span>
       </span>

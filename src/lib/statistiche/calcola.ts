@@ -4,6 +4,7 @@ import { dividiFasi, faseDi } from '../analisi/fasi'
 import { mosseDaPgn } from '../analisi/partita'
 import { temiPartita } from '../spiegazioni/partita'
 import type { Tema } from '../spiegazioni/spiega'
+import { traduciApertura } from '../aperture/nomi'
 
 /** Errori veri e propri (le imprecisioni no): sono quelli che decidono le partite. */
 export const CLASSI_ERRORE_STAT: Classe[] = ['mist', 'miss', 'blun']
@@ -92,7 +93,7 @@ export const FASCE_VELOCITA = [
 const punti = (r: Partita['risultato']) => (r === 'vinta' ? 1 : r === 'patta' ? 0.5 : 0)
 
 /** Nome della famiglia d'apertura: "Difesa Siciliana: variante Najdorf" → "Difesa Siciliana". */
-export const famigliaApertura = (nome?: string) => (nome ? nome.split(/[:,]/)[0].trim() : 'Sconosciuta')
+export const famigliaApertura = (nome?: string) => (nome ? traduciApertura(nome)!.split(/[:,]/)[0].trim() : 'Sconosciuta')
 
 export interface Statistiche {
   partite: number

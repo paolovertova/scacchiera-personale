@@ -24,6 +24,7 @@ import { applicaLinea, mosseDaPgn } from '../lib/analisi/partita'
 import { CLASSI_ERRORE, riepilogoPartita } from '../lib/analisi/riepilogo'
 import { spiegaSemimossa, temiPartita } from '../lib/spiegazioni/partita'
 import { creaPuzzlePartita } from '../lib/puzzle/archivio'
+import { traduciApertura } from '../lib/aperture/nomi'
 import { formattaValutazione, probBianco } from '../lib/analisi/valutazione'
 import { numeroMossa, sanItaliano } from '../lib/chess/notazione'
 import { motoreInterattivo, useMotoreLive } from '../hooks/useMotoreLive'
@@ -405,7 +406,7 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
                   <>
                     <dt className="text-mut">Apertura</dt>
                     <dd>
-                      {partita.apertura}
+                      {traduciApertura(partita.apertura)}
                       {partita.eco && <span className="text-mut"> ({partita.eco})</span>}
                     </dd>
                   </>

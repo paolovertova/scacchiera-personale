@@ -25,7 +25,10 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
 - [x] **Fase 6 – Statistiche**: punteggio, Elo e precisione nel tempo, precisione ed errori per fase, errori e
   orologio (per tempo rimasto e per velocità della mossa), errori ricorrenti con allenamento dedicato, aperture
   col Bianco e col Nero, riepilogo settimanale nella pagina Oggi.
-- [ ] Fase 7 – Impara e Aperture
+- [x] **Fase 7 – Impara e Aperture**: 10 aperture col Bianco e col Nero (idee, linea commentata, allenamento con
+  albero delle varianti e ripasso a intervalli), repertorio personale (dove esci dalla teoria), nomi delle aperture
+  in italiano; 10 lezioni tattiche con esempio animato ed esercizi (prima i tuoi puzzle, poi esercizi verificati
+  con Stockfish, poi a richiesta puzzle di Lichess, licenza CC0).
 - [ ] Fase 8 – Rifinitura, backup, Firebase (con login e sincronizzazione)
 
 ## Comandi

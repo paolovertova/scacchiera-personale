@@ -15,7 +15,7 @@ const PASSI: { icona: typeof Download; titolo: string; testo: string; fase: numb
   { icona: Download, titolo: 'Importa le partite', testo: 'Da Chess.com con il tuo username, oppure incollando un PGN.', fase: 2, link: '/partite' },
   { icona: Target, titolo: 'Rivedi gli errori', testo: 'Stockfish analizza ogni mossa e ti mostra cosa era meglio.', fase: 3, link: '/partite' },
   { icona: Puzzle, titolo: 'Allenati ogni giorno', testo: 'I tuoi errori diventano puzzle da ripassare.', fase: 5, link: '/puzzle' },
-  { icona: BookOpen, titolo: 'Studia le aperture', testo: 'Lezioni col Bianco e col Nero, con ripasso.', fase: 7 },
+  { icona: BookOpen, titolo: 'Studia le aperture', testo: 'Lezioni col Bianco e col Nero, con ripasso.', fase: 7, link: '/aperture' },
 ]
 
 /** Pagina iniziale. Per ora accoglie e spiega il percorso; dalla Fase 5 mostrerà l'allenamento del giorno. */
@@ -28,28 +28,53 @@ export default function Oggi() {
     const [partite, analisi, puzzle] = await Promise.all([db.partite.where('data').above(Date.now() - 15 * 86_400_000).toArray(), db.analisi.toArray(), db.puzzle.toArray()])
     return riepilogoSettimana(partite, new Map(analisi.map((a) => [a.partitaId, a] as [string, Analisi])), puzzle)
   }, [])
-  const puzzle = useLiveQuery(async () => ({ totali: await db.puzzle.count(), oggi: await db.puzzle.where('scadenza').belowOrEqual(Date.now()).count() }), [])
+  const puzzle = useLiveQuery(
+    async () => ({
+      totali: await db.puzzle.count(),
+      oggi: await db.puzzle.where('scadenza').belowOrEqual(Date.now()).count(),
+      aperture: await db.ripassiAperture.where('scadenza').belowOrEqual(Date.now()).count(),
+      apertureTotali: await db.ripassiAperture.count(),
+    }),
+    [],
+  )
 
   return (
     <>
       <IntestazionePagina titolo={`${saluto}${username ? `, ${username}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
       {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
-      {puzzle && puzzle.totali > 0 && (
-        <Card className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      {puzzle && (puzzle.totali > 0 || puzzle.apertureTotali > 0) && (
+        <Card className="mb-4 grid gap-3">
           <div className="flex items-center gap-3">
             <span className="grid size-11 place-items-center rounded-xl bg-s2 text-acct">
               <Puzzle className="size-6" aria-hidden="true" />
             </span>
             <div>
               <h2 className="text-[20px] font-bold">Allenamento di oggi</h2>
-              <p className="text-sm text-mut">
-                {puzzle.oggi ? `${Math.min(puzzle.oggi, perSessione)} puzzle dai tuoi errori da ripassare` : 'Ripasso di oggi completato. Bravo!'}
-              </p>
+              <p className="text-sm text-mut">{puzzle.oggi || puzzle.aperture ? 'Pochi minuti, partendo dai tuoi errori.' : 'Ripasso di oggi completato. Bravo!'}</p>
             </div>
           </div>
-          <Link to={puzzle.oggi ? '/puzzle?avvia=oggi' : '/puzzle'} className={classiBottone(puzzle.oggi ? 'primario' : 'normale')}>
-            {puzzle.oggi ? 'Inizia' : 'Allenamento libero'} <ArrowRight aria-hidden="true" />
-          </Link>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {puzzle.totali > 0 && (
+              <Link to={puzzle.oggi ? '/puzzle?avvia=oggi' : '/puzzle'} className="flex items-center justify-between gap-3 rounded-xl bg-s2 p-3 hover:bg-s3">
+                <span>
+                  <b>Puzzle</b>
+                  <br />
+                  <span className="text-[13px] text-mut">{puzzle.oggi ? `${Math.min(puzzle.oggi, perSessione)} dai tuoi errori da ripassare` : 'Fatto per oggi · allenamento libero'}</span>
+                </span>
+                <ArrowRight className="size-4 text-acct" aria-hidden="true" />
+              </Link>
+            )}
+            {puzzle.apertureTotali > 0 && (
+              <Link to="/aperture" className="flex items-center justify-between gap-3 rounded-xl bg-s2 p-3 hover:bg-s3">
+                <span>
+                  <b>Aperture</b>
+                  <br />
+                  <span className="text-[13px] text-mut">{puzzle.aperture ? `${puzzle.aperture} ${puzzle.aperture === 1 ? 'variante' : 'varianti'} da ripassare` : 'Nessuna variante da ripassare'}</span>
+                </span>
+                <ArrowRight className="size-4 text-acct" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </Card>
       )}
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

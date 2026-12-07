@@ -37,17 +37,21 @@ export function Risolutore({
   onFinito,
   onProssimo,
   testoProssimo = 'Prossimo',
+  ultimaIniziale,
 }: {
   puzzle: Puzzle
   onFinito: (e: EsitoPuzzle) => void
   onProssimo: () => void
   testoProssimo?: string
+  /** Mossa dell'avversario che ha portato alla posizione (UCI), evidenziata all'inizio. */
+  ultimaIniziale?: string
 }) {
   const colore = new Chess(puzzle.fen).turn()
   const [fen, setFen] = useState(puzzle.fen)
   const [passo, setPasso] = useState(0)
   const [stato, setStato] = useState<Stato>('gioca')
-  const [ultima, setUltima] = useState<[string, string] | undefined>()
+  const iniziale = (): [string, string] | undefined => (ultimaIniziale ? [ultimaIniziale.slice(0, 2), ultimaIniziale.slice(2, 4)] : undefined)
+  const [ultima, setUltima] = useState<[string, string] | undefined>(iniziale)
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
   const esito = useRef<EsitoPuzzle>({ errori: 0, aiuti: 0, soluzioneVista: false })
   const finito = useRef(false)
@@ -61,7 +65,7 @@ export function Risolutore({
     setFen(puzzle.fen)
     setPasso(0)
     setStato('gioca')
-    setUltima(undefined)
+    setUltima(iniziale())
     setEvidenzia(undefined)
     esito.current = { errori: 0, aiuti: 0, soluzioneVista: false }
     finito.current = false
@@ -140,7 +144,7 @@ export function Risolutore({
     setTimeout(() => {
       if (v !== versione.current) return
       setFen(fenPrima)
-      setUltima(undefined)
+      setUltima(passo === 0 ? iniziale() : undefined)
     }, 650)
   }
 

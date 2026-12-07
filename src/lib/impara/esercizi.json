@@ -1,0 +1,490 @@
+{
+ "presa": [
+  {
+   "id": "presa-1",
+   "fen": "r1bqkbnr/ppp2pp1/2n1p3/3P3p/8/3P4/PPP1NPPP/RNBQKB1R w KQkq - 0 5",
+   "soluzione": [
+    "d5c6"
+   ],
+   "attesa": {
+    "cp": 610,
+    "mate": null
+   },
+   "ultima": "h7h5"
+  },
+  {
+   "id": "presa-2",
+   "fen": "r2qkbnr/pb1p1ppp/1p2p3/2n3N1/8/N3P3/P1PPBPPP/R1BQK2R b KQkq - 1 7",
+   "soluzione": [
+    "d8g5"
+   ],
+   "attesa": {
+    "cp": -606,
+    "mate": null
+   },
+   "ultima": "f3g5"
+  },
+  {
+   "id": "presa-3",
+   "fen": "rn1qkb2/ppp1ppQ1/7n/3p1b2/8/2P1P3/PP1P1PPP/RNB1KBNR b KQq - 0 5",
+   "soluzione": [
+    "f8g7"
+   ],
+   "attesa": {
+    "cp": -592,
+    "mate": null
+   },
+   "ultima": "h8g7"
+  },
+  {
+   "id": "presa-4",
+   "fen": "8/B1pRk1b1/1p4q1/n5N1/5pnP/P1P4R/BP3PP1/2K5 b - - 3 28",
+   "soluzione": [
+    "e7d7"
+   ],
+   "attesa": {
+    "cp": -394,
+    "mate": null
+   },
+   "ultima": "d1d7"
+  },
+  {
+   "id": "presa-5",
+   "fen": "r1b4k/pp3ppp/2p1p3/4P3/1K2N3/5P2/PBR1P1nP/3r1R2 w - - 4 22",
+   "soluzione": [
+    "f1d1",
+    "h7h6",
+    "d1d8"
+   ],
+   "attesa": {
+    "cp": 660,
+    "mate": null
+   },
+   "ultima": "d5d1"
+  },
+  {
+   "id": "presa-6",
+   "fen": "4r2k/p4ppp/1ppNp3/4P2b/8/8/PBK2RnP/8 w - - 2 31",
+   "soluzione": [
+    "d6e8"
+   ],
+   "attesa": {
+    "cp": 407,
+    "mate": null
+   },
+   "ultima": "f3h5"
+  },
+  {
+   "id": "presa-7",
+   "fen": "r2qk2r/pppbppbp/6p1/4nn2/8/1PN2PQP/PBP3P1/2KR1BNR b kq - 1 13",
+   "soluzione": [
+    "f5g3",
+    "c3e4",
+    "g3h1"
+   ],
+   "attesa": {
+    "cp": -1058,
+    "mate": null
+   },
+   "ultima": "f2g3"
+  },
+  {
+   "id": "presa-8",
+   "fen": "rnbqkbnr/2pp1ppp/pp6/3p2B1/6P1/N7/PPP1PP1P/R2QKBNR b KQkq - 1 5",
+   "soluzione": [
+    "d8g5"
+   ],
+   "attesa": {
+    "cp": -656,
+    "mate": null
+   },
+   "ultima": "c1g5"
+  }
+ ],
+ "forchetta": [
+  {
+   "id": "forchetta-1",
+   "fen": "6k1/3q1p1p/6p1/8/4N3/8/5PPP/6K1 w - - 0 1",
+   "soluzione": [
+    "e4f6",
+    "g8f8",
+    "f6d7"
+   ],
+   "attesa": {
+    "cp": 572,
+    "mate": null
+   }
+  },
+  {
+   "id": "forchetta-2",
+   "fen": "r5k1/6pp/8/8/8/8/5PPP/3Q2K1 w - - 0 1",
+   "soluzione": [
+    "d1d5",
+    "g8f8",
+    "d5a8"
+   ],
+   "attesa": {
+    "cp": 1055,
+    "mate": null
+   }
+  },
+  {
+   "id": "forchetta-3",
+   "fen": "q3k3/8/8/1N6/8/8/6PP/6K1 w - - 0 1",
+   "soluzione": [
+    "b5c7",
+    "e8e7",
+    "c7a8"
+   ],
+   "attesa": {
+    "cp": 771,
+    "mate": null
+   }
+  },
+  {
+   "id": "forchetta-4",
+   "fen": "r1b1k2r/ppp2ppp/4pn2/3q4/1b6/2N1B3/PPQ2PPP/R3KB1R w KQkq - 4 13",
+   "soluzione": [
+    "c2a4",
+    "c8d7",
+    "a4b4",
+    "d5d6",
+    "b4d6"
+   ],
+   "attesa": {
+    "cp": 494,
+    "mate": null
+   },
+   "ultima": "e5d5"
+  },
+  {
+   "id": "forchetta-5",
+   "fen": "2bqkb1r/2pppppp/8/rp6/1n1Pn3/2P1PQ2/P4PPP/RN2KBNR b KQk - 1 11",
+   "soluzione": [
+    "b4c2",
+    "e1d1",
+    "c2a1"
+   ],
+   "attesa": {
+    "cp": -825,
+    "mate": null
+   },
+   "ultima": "d1f3"
+  }
+ ],
+ "inchiodatura": [
+  {
+   "id": "inchiodatura-1",
+   "fen": "4k3/8/2q5/8/P7/8/8/4KB2 w - - 0 1",
+   "soluzione": [
+    "f1b5",
+    "c6b5",
+    "a4b5"
+   ],
+   "attesa": {
+    "cp": 0,
+    "mate": null
+   }
+  },
+  {
+   "id": "inchiodatura-2",
+   "fen": "4k3/8/4q3/8/8/8/5K2/R7 w - - 0 1",
+   "soluzione": [
+    "a1e1",
+    "e6e1",
+    "f2e1"
+   ],
+   "attesa": {
+    "cp": 0,
+    "mate": null
+   }
+  }
+ ],
+ "infilata": [
+  {
+   "id": "infilata-1",
+   "fen": "8/1q6/8/3k4/8/8/8/5BK1 w - - 0 1",
+   "soluzione": [
+    "f1g2",
+    "d5e6",
+    "g2b7"
+   ],
+   "attesa": {
+    "cp": 23,
+    "mate": null
+   }
+  },
+  {
+   "id": "infilata-2",
+   "fen": "8/8/8/8/q2k4/8/8/6KR w - - 0 1",
+   "soluzione": [
+    "h1h4",
+    "d4c5",
+    "h4a4"
+   ],
+   "attesa": {
+    "cp": 476,
+    "mate": null
+   }
+  }
+ ],
+ "scoperta": [
+  {
+   "id": "scoperta-1",
+   "fen": "4k3/5q2/8/4N3/8/8/8/4R1K1 w - - 0 1",
+   "soluzione": [
+    "e5f7"
+   ],
+   "attesa": {
+    "cp": 612,
+    "mate": null
+   }
+  },
+  {
+   "id": "scoperta-2",
+   "fen": "4k3/8/8/8/q7/8/4N3/4RK2 w - - 0 1",
+   "soluzione": [
+    "e2c3",
+    "a4e4",
+    "e1e4"
+   ],
+   "attesa": {
+    "cp": 574,
+    "mate": null
+   }
+  }
+ ],
+ "ottava": [
+  {
+   "id": "ottava-1",
+   "fen": "3r2k1/5ppp/8/8/8/8/5PPP/1Q1R2K1 w - - 0 1",
+   "soluzione": [
+    "d1d8"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   }
+  },
+  {
+   "id": "ottava-2",
+   "fen": "6k1/5ppp/8/8/8/8/q4PPP/4Q1K1 w - - 0 1",
+   "soluzione": [
+    "e1e8"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   }
+  },
+  {
+   "id": "ottava-3",
+   "fen": "2r3k1/5ppp/8/8/8/8/1Q3PPP/2R3K1 w - - 0 1",
+   "soluzione": [
+    "c1c8"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   }
+  },
+  {
+   "id": "ottava-4",
+   "fen": "6k1/3r1ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+   "soluzione": [
+    "d1d7"
+   ],
+   "attesa": {
+    "cp": 718,
+    "mate": null
+   }
+  }
+ ],
+ "matti": [
+  {
+   "id": "matti-1",
+   "fen": "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1",
+   "soluzione": [
+    "g5f7"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   }
+  },
+  {
+   "id": "matti-2",
+   "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+   "soluzione": [
+    "h5f7"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   }
+  },
+  {
+   "id": "matti-3",
+   "fen": "rnb1kbnr/1pp1pppp/p7/3q4/8/5N2/PPPPKPPP/RNBQ1B1R b kq - 1 4",
+   "soluzione": [
+    "d5e4"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": -1
+   },
+   "ultima": "e1e2"
+  },
+  {
+   "id": "matti-4",
+   "fen": "6k1/Q5pp/8/3pq3/1P4R1/5P2/P1r4P/5R1K b - - 2 33",
+   "soluzione": [
+    "e5h2"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": -1
+   },
+   "ultima": "g3g4"
+  },
+  {
+   "id": "matti-5",
+   "fen": "rnbqk1nr/ppp2ppp/3b4/4p3/6P1/2N2P2/PPPPP2P/R1BQKBNR b KQkq - 0 6",
+   "soluzione": [
+    "d8h4"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": -1
+   },
+   "ultima": "g3g4"
+  },
+  {
+   "id": "matti-6",
+   "fen": "r5n1/p2p1kP1/5p2/1p3r2/3p4/3P1bRK/PP1B3P/4R3 b - - 1 32",
+   "soluzione": [
+    "f5h5"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": -1
+   },
+   "ultima": "g2h3"
+  },
+  {
+   "id": "matti-7",
+   "fen": "1r1B1b1r/6pp/3kp3/7q/1P6/4Q3/P1P2PbP/2K1R3 w - - 0 27",
+   "soluzione": [
+    "e3e6"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 1
+   },
+   "ultima": "d7d6"
+  },
+  {
+   "id": "matti-8",
+   "fen": "r1bqkb1r/pppnp1p1/2Bp3p/5P2/1P6/8/P1PP1PPP/RNBQK1NR w KQkq - 1 7",
+   "soluzione": [
+    "d1h5",
+    "g7g6",
+    "h5g6"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 2
+   },
+   "ultima": "f6d7"
+  }
+ ],
+ "deviazione": [
+  {
+   "id": "deviazione-1",
+   "fen": "2r3k1/3q1ppp/8/8/8/8/2Q2PPP/2R3K1 w - - 0 1",
+   "soluzione": [
+    "c2c8",
+    "d7c8",
+    "c1c8"
+   ],
+   "attesa": {
+    "cp": null,
+    "mate": 2
+   }
+  }
+ ],
+ "adescamento": [
+  {
+   "id": "adescamento-1",
+   "fen": "3q1bk1/6p1/8/4N3/8/7R/5PP1/6K1 w - - 0 1",
+   "soluzione": [
+    "h3h8",
+    "g8h8",
+    "e5f7",
+    "h8h7",
+    "f7d8"
+   ],
+   "attesa": {
+    "cp": 29,
+    "mate": null
+   }
+  }
+ ],
+ "finali": [
+  {
+   "id": "finali-1",
+   "fen": "8/8/7k/8/5KP1/8/8/8 w - - 0 1",
+   "soluzione": [
+    "f4f5"
+   ],
+   "attesa": {
+    "cp": 7945,
+    "mate": null
+   }
+  },
+  {
+   "id": "finali-2",
+   "fen": "8/8/8/8/5k2/8/3KP3/8 w - - 0 1",
+   "soluzione": [
+    "d2d3"
+   ],
+   "attesa": {
+    "cp": 717,
+    "mate": null
+   }
+  },
+  {
+   "id": "finali-3",
+   "fen": "8/8/5k2/8/4K3/5P2/8/8 w - - 0 1",
+   "soluzione": [
+    "e4f4"
+   ],
+   "attesa": {
+    "cp": 6294,
+    "mate": null
+   }
+  },
+  {
+   "id": "finali-4",
+   "fen": "k7/8/8/8/1PK5/8/8/8 w - - 0 1",
+   "soluzione": [
+    "c4c5"
+   ],
+   "attesa": {
+    "cp": 4238,
+    "mate": null
+   }
+  },
+  {
+   "id": "finali-5",
+   "fen": "8/2k5/8/8/8/KP6/8/8 w - - 0 1",
+   "soluzione": [
+    "a3a4"
+   ],
+   "attesa": {
+    "cp": 4935,
+    "mate": null
+   }
+  }
+ ]
+}
