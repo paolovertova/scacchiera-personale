@@ -1,7 +1,9 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 import { createHashRouter } from 'react-router'
 import { Struttura } from './layout/Struttura'
 import Oggi from '../pages/Oggi'
+import { caricaPagina as lazy } from './caricamento'
+import { ErrorePagina } from './ErrorePagina'
 
 // Le pagine meno usate si caricano solo quando servono
 const Partite = lazy(() => import('../pages/Partite'))
@@ -26,6 +28,7 @@ const attesa = (el: ReactNode) => <Suspense fallback={<p className="py-10 text-c
 export const router = createHashRouter([
   {
     element: <Struttura />,
+    errorElement: <ErrorePagina />,
     children: [
       { index: true, element: <Oggi /> },
       { path: 'partite', element: attesa(<Partite />) },
