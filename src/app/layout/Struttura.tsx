@@ -18,7 +18,6 @@ export function Struttura() {
   const tema = useImpostazioni((s) => s.tema)
   const { concentrazione, setConcentrazione } = useInterfaccia()
   const { pathname } = useLocation()
-  const richiediAccesso = useImpostazioni((s) => s.richiediAccesso)
   const { configurato, pronto, utente } = useCloud()
 
   // Applica il tema a <html>; "sistema" segue le preferenze del dispositivo
@@ -46,7 +45,8 @@ export function Struttura() {
     setConcentrazione(false)
   }, [pathname, setConcentrazione])
 
-  if (richiediAccesso && configurato && !utente) return <SchermataAccesso caricamento={!pronto} />
+  // L'app è privata: senza accesso si vede solo la pagina con email e password
+  if (configurato && !utente) return <SchermataAccesso caricamento={!pronto} />
 
   return (
     <div

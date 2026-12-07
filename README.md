@@ -58,7 +58,7 @@ Per GitHub Pages la build usa `BASE_PATH=/scacchiera-personale/`; senza variabil
    Sull'altro dispositivo incolla lo stesso blocco e accedi con la stessa email.
    Il progetto dell'app è già scritto in `src/lib/cloud/progetto.ts`: basta accedere. In alternativa si può usare la
    variabile GitHub `FIREBASE_CONFIG` (JSON) o incollare un'altra configurazione in Impostazioni.
-6. Con «Chiedi l'accesso all'apertura» l'app mostra i dati solo dopo il login.
+6. Con il cloud configurato l'app è privata: senza accesso mostra solo la pagina con email e password.
 
 La configurazione web di Firebase non è segreta: a proteggere i dati sono le regole (`utenti/{uid}` leggibile e
 scrivibile solo da quell'utente). Il sito su GitHub Pages non contiene dati: partite e progressi stanno solo sui

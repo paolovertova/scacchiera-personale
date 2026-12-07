@@ -2,9 +2,7 @@ import { Cloud, LogOut, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { interpretaConfig, leggiConfig, salvaConfig } from '../../lib/cloud/firebase'
 import { useCloud } from '../../store/cloud'
-import { useImpostazioni } from '../../store/impostazioni'
 import { Bottone } from '../ui/Bottone'
-import { Interruttore } from '../ui/Interruttore'
 import { ModuloAccesso } from './ModuloAccesso'
 
 const orario = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
@@ -12,7 +10,6 @@ const orario = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2
 /** Impostazioni del cloud: progetto Firebase, accesso e sincronizzazione tra dispositivi. */
 export function PannelloCloud() {
   const cloud = useCloud()
-  const { richiediAccesso, imposta } = useImpostazioni()
   const [testo, setTesto] = useState('')
   const [erroreConfig, setErroreConfig] = useState<string | null>(null)
   const [modifica, setModifica] = useState(false)
@@ -100,12 +97,6 @@ export function PannelloCloud() {
               </Bottone>
             </div>
           </div>
-          <Interruttore
-            etichetta="Chiedi l’accesso all’apertura"
-            descrizione="Su questo dispositivo l’app mostra i dati solo dopo email e password"
-            attivo={richiediAccesso}
-            onCambia={(v) => imposta('richiediAccesso', v)}
-          />
         </>
       ) : (
         <div className="py-2.5">

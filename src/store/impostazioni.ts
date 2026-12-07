@@ -24,8 +24,6 @@ export interface Impostazioni {
   allenatoreParla: boolean
   chiaveGemini: string
   modelloGemini: string
-  /** Con il cloud attivo: chiede email e password all'apertura dell'app. */
-  richiediAccesso: boolean
 }
 
 export const PREDEFINITE: Impostazioni = {
@@ -41,7 +39,6 @@ export const PREDEFINITE: Impostazioni = {
   profondita: 15,
   puzzlePerSessione: 10,
   soloValutate: false,
-  richiediAccesso: false,
   allenatore: true,
   allenatoreParla: true,
   chiaveGemini: '',
