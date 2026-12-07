@@ -17,6 +17,7 @@ import { leggiLivello, registraRisultato, useLivello } from '../lib/impara/livel
 import { caricaTema, scegliPerLivello, type EsercizioConRating } from '../lib/impara/pacchetti'
 import { SceltaLivello } from '../components/impara/SceltaLivello'
 import { registraTentativo } from '../lib/puzzle/archivio'
+import { segnaEsercizio } from '../lib/piano/attivita'
 import { chiaveProgressi } from './Impara'
 import NonTrovata from './NonTrovata'
 
@@ -190,6 +191,7 @@ function Esercizi({ l, onIndietro }: { l: Lezione; onIndietro: () => void }) {
   async function finito(v: Voce, e: EsitoPuzzle) {
     const ok = !e.soluzioneVista && e.errori === 0
     setFatti((x) => x + 1)
+    void segnaEsercizio(l.id) // per il piano d'allenamento
     if (ok) setRisolti((x) => x + 1)
     if (v.tipo === 'mio') return registraTentativo(v.puzzle.id, e)
     if (v.tipo === 'lichess') await registraRisultato(v.esercizio.rating, ok)

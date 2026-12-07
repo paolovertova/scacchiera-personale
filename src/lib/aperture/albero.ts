@@ -1,3 +1,4 @@
+import { segnaApertura } from '../piano/attivita'
 import { Chess } from 'chess.js'
 import { db, type Partita, type RipassoApertura } from '../../db/db'
 import { aggiornaSm2, nuovoSm2 } from '../puzzle/sm2'
@@ -95,6 +96,7 @@ export async function registraVariante(aperturaId: string, variante: number, err
   const prima = (await db.ripassiAperture.get(id)) ?? { id, ...nuovoSm2(ora) }
   const dopo: RipassoApertura = { id, ...aggiornaSm2(prima, qualitaVariante(errori, aiuti), ora) }
   await db.ripassiAperture.put(dopo)
+  await segnaApertura() // per il piano d'allenamento
   return dopo
 }
 

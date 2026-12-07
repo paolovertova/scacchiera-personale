@@ -108,3 +108,14 @@ export function testoResoconto(r: Resoconto, cosa: 'lavoro' | 'forti'): string {
   const altri = r.deboli.filter((p) => p !== priorita).slice(0, 2)
   return `Lavora prima di tutto su questo: ${priorita.testo}${priorita.lezione ? ` In Impara c’è la lezione «${priorita.lezione.titolo}».` : ''}${altri.length ? ` Poi: ${altri.map((p) => p.testo).join(' ')}` : ''}`
 }
+
+/** Le 3 cose da migliorare, in ordine: prima gli errori che ripeti di recente, poi gli altri punti deboli. */
+export function priorita(r: Resoconto): Punto[] {
+  const righe: Punto[] = r.errori.slice(0, 2).map((e) => ({ testo: `${e.nome}: ci sei cascato ${e.volte} volte di recente.`, lezione: e.lezione }))
+  for (const d of r.deboli) {
+    if (righe.length >= 3) break
+    if (d.lezione && righe.some((x) => x.lezione?.percorso === d.lezione!.percorso)) continue
+    righe.push(d)
+  }
+  return righe
+}

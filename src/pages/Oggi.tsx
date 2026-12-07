@@ -1,11 +1,14 @@
-import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target, ThumbsUp, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarCheck, Download, Puzzle, Swords, Target, ThumbsUp, TriangleAlert } from 'lucide-react'
 import { Robot } from '../components/assistente/Robot'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { db, type Analisi } from '../db/db'
 import { riepilogoSettimana } from '../lib/statistiche/calcola'
-import { calcolaResoconto, type Resoconto } from '../lib/statistiche/resoconto'
+import { calcolaResoconto, priorita, type Resoconto } from '../lib/statistiche/resoconto'
+import { RigaObiettivo } from '../components/piano/RigaObiettivo'
+import { giornoDi } from '../lib/piano/attivita'
+import { leggiPiano, pianoDellaSettimana, statoPiano } from '../lib/piano/settimana'
 import { Scacchiera } from '../components/board/Scacchiera'
 import { classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
@@ -66,8 +69,10 @@ export default function Oggi() {
   return (
     <>
       <IntestazionePagina titolo={`${saluto}${nome ? `, ${nome}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
+      {resoconto && priorita(resoconto).length > 0 && <CosaMigliorare righe={priorita(resoconto)} />}
+      <PianoDiOggi />
       {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
-      {resoconto && (resoconto.errori.length > 0 || resoconto.deboli.length > 0) && <ResocontoFranci r={resoconto} />}
+      {resoconto && resoconto.forti.length > 0 && <ResocontoFranci r={resoconto} />}
       {puzzle && (puzzle.totali > 0 || puzzle.apertureTotali > 0) && (
         <Card className="mb-4 grid gap-3">
           <div className="flex items-center gap-3">
@@ -212,72 +217,98 @@ function fraseResoconto(r: Resoconto, saluto: string) {
   return parti.join(' ')
 }
 
-/** Il resoconto di Franci: errori ricorrenti con la lezione giusta, punti forti e deboli. */
+/** In cima a «Oggi»: le 3 cose da migliorare, ognuna con il pulsante per allenarti. */
+function CosaMigliorare({ righe }: { righe: ReturnType<typeof priorita> }) {
+  return (
+    <Card className="mb-4 grid gap-3">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 place-items-center rounded-xl bg-s2 text-acct">
+          <TriangleAlert className="size-6" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="text-[20px] font-bold">Cosa migliorare</h2>
+          <p className="text-sm text-mut">Dalle tue partite analizzate, in ordine di importanza.</p>
+        </div>
+      </div>
+      <ol className="grid gap-2">
+        {righe.map((p, i) => (
+          <li key={p.testo}>
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-s2 p-3">
+              <b className="grid size-7 shrink-0 place-items-center rounded-full bg-s3 text-[13px]">{i + 1}</b>
+              <span className="min-w-0 flex-1 text-[15px]">{p.testo}</span>
+              {p.lezione && (
+                <Link to={p.lezione.percorso} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[var(--acc)] px-3 text-sm font-semibold text-acc-ink">
+                  Allenati <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  )
+}
+
+/** Gli obiettivi di oggi del piano settimanale. */
+function PianoDiOggi() {
+  useEffect(() => {
+    void pianoDellaSettimana()
+  }, [])
+  const oggi = useLiveQuery(async () => {
+    const piano = await leggiPiano()
+    if (!piano) return null
+    const giorni = await statoPiano(piano)
+    return { giorno: giorni.find((g) => g.data === giornoDi(Date.now())) ?? null, completi: giorni.filter((g) => g.completo).length }
+  }, [])
+  if (!oggi?.giorno) return null
+  const { giorno, completi } = oggi
+  const fatti = giorno.obiettivi.filter((o) => o.fatti >= o.quanti).length
+  return (
+    <Card className="mb-4 grid gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-xl bg-s2 text-acct">
+            <CalendarCheck className="size-6" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-[20px] font-bold">Il piano di oggi</h2>
+            <p className="text-sm text-mut">
+              {giorno.completo ? 'Fatto tutto, bravo!' : `${fatti} di ${giorno.obiettivi.length} obiettivi`} · {completi}/7 giorni completati
+            </p>
+          </div>
+        </div>
+        <Link to="/piano" className="inline-flex items-center gap-1 text-sm font-semibold text-acct">
+          Tutta la settimana <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <ul className="grid gap-2">
+        {giorno.obiettivi.map((o) => (
+          <RigaObiettivo key={o.id} o={o} />
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+/** I tuoi punti forti, secondo Franci. */
 function ResocontoFranci({ r }: { r: Resoconto }) {
   return (
-    <Card className="mb-4 grid gap-4">
+    <Card className="mb-4 grid gap-3">
       <div className="flex items-center gap-3">
         <Robot dimensione={40} />
         <div>
-          <h2 className="text-[20px] font-bold">Il resoconto di Franci</h2>
-          <p className="text-sm text-mut">Dalle tue partite analizzate: su cosa lavorare questa settimana.</p>
+          <h2 className="text-[20px] font-bold">I tuoi punti forti</h2>
+          <p className="text-sm text-mut">Secondo Franci, dalle tue partite.</p>
         </div>
       </div>
-      {r.errori.length > 0 && (
-        <div className="grid gap-2">
-          <p className="text-[12px] font-semibold tracking-wide text-mut uppercase">Errori che ripeti</p>
-          <ol className="grid gap-2 sm:grid-cols-3">
-            {r.errori.map((e, i) => (
-              <li key={e.tema}>
-                <Link to={e.lezione?.percorso ?? '/impara'} className="flex h-full items-center gap-3 rounded-xl bg-s2 p-3 hover:bg-s3">
-                  <b className="grid size-7 shrink-0 place-items-center rounded-full bg-s3 text-[13px]">{i + 1}</b>
-                  <span className="min-w-0 flex-1">
-                    <b>{e.nome}</b>
-                    <br />
-                    <span className="text-[13px] text-mut">
-                      {e.volte} volte{e.lezione ? ' · allenati' : ''}
-                    </span>
-                  </span>
-                  <ArrowRight className="size-4 text-acct" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-      <div className="grid gap-3 md:grid-cols-2">
-        {r.forti.length > 0 && (
-          <div className="grid content-start gap-1.5">
-            <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-mut uppercase">
-              <ThumbsUp className="size-4 text-acct" aria-hidden="true" /> Punti forti
-            </p>
-            <ul className="grid gap-1.5 text-sm">
-              {r.forti.slice(0, 3).map((p) => (
-                <li key={p.testo}>{p.testo}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-        {r.deboli.length > 0 && (
-          <div className="grid content-start gap-1.5">
-            <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-mut uppercase">
-              <TriangleAlert className="size-4 text-acct" aria-hidden="true" /> Da migliorare
-            </p>
-            <ul className="grid gap-1.5 text-sm">
-              {r.deboli.slice(0, 3).map((p) => (
-                <li key={p.testo}>
-                  {p.testo}{' '}
-                  {p.lezione && (
-                    <Link to={p.lezione.percorso} className="font-semibold text-acct">
-                      {p.lezione.titolo} →
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <ul className="grid gap-1.5 text-[15px]">
+        {r.forti.slice(0, 3).map((p) => (
+          <li key={p.testo} className="flex gap-2">
+            <ThumbsUp className="mt-0.5 size-4 shrink-0 text-acct" aria-hidden="true" />
+            {p.testo}
+          </li>
+        ))}
+      </ul>
     </Card>
   )
 }

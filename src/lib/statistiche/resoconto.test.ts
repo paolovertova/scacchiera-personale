@@ -51,3 +51,20 @@ describe('punti forti e deboli', () => {
     expect(testoResoconto(r, 'forti')).toContain('I tuoi punti forti')
   })
 })
+
+describe('cosa migliorare', async () => {
+  const { priorita } = await import('./resoconto')
+  it('prima gli errori recenti, poi gli altri punti deboli, al massimo 3 e senza doppioni', () => {
+    const lez = { percorso: '/impara/forchetta', titolo: 'Forchetta' }
+    const r = {
+      errori: [{ tema: 'forchetta', nome: 'Forchetta', volte: 5, lezione: lez }],
+      deboli: [
+        { testo: 'Forchetta: 9 volte', lezione: lez },
+        { testo: 'Mediogioco', lezione: { percorso: '/impara/presa', titolo: 'Pezzi in presa' } },
+        { testo: 'Per tempo' },
+        { testo: 'Altro' },
+      ],
+    } as unknown as Resoconto
+    expect(priorita(r).map((p) => p.testo)).toEqual(['Forchetta: ci sei cascato 5 volte di recente.', 'Mediogioco', 'Per tempo'])
+  })
+})

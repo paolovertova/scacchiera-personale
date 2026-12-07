@@ -12,6 +12,7 @@ const Aperture = lazy(() => import('../pages/Aperture'))
 const AperturaLezione = lazy(() => import('../pages/AperturaLezione'))
 const LezioneImpara = lazy(() => import('../pages/LezioneImpara'))
 const TeoriaImpara = lazy(() => import('../pages/TeoriaImpara'))
+const Piano = lazy(() => import('../pages/Piano'))
 const Impara = lazy(() => import('../pages/Impara'))
 const Statistiche = lazy(() => import('../pages/Statistiche'))
 const Impostazioni = lazy(() => import('../pages/Impostazioni'))
@@ -40,6 +41,7 @@ export const router = createHashRouter([
       { path: 'impara', element: attesa(<Impara />) },
       { path: 'impara/teoria/:id', element: attesa(<TeoriaImpara />) },
       { path: 'impara/:id', element: attesa(<LezioneImpara />) },
+      { path: 'piano', element: attesa(<Piano />) },
       { path: 'statistiche', element: attesa(<Statistiche />) },
       { path: 'impostazioni', element: attesa(<Impostazioni />) },
       { path: 'scacchiera', element: attesa(<ScacchieraLibera />) },

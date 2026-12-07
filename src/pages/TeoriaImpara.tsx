@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card'
 import { suonoMossa } from '../lib/audio/suoni'
 import type { Forma } from '../lib/chess/disegno'
 import { TEORIA, type LezioneTeoria } from '../lib/impara/teoria'
+import { segnaTeoria } from '../lib/piano/attivita'
 import { useContestoAssistente } from '../store/assistente'
 import NonTrovata from './NonTrovata'
 
@@ -34,6 +35,11 @@ function Lezione({ t }: { t: LezioneTeoria }) {
     }
     return r
   }, [p])
+
+  // arrivato all'ultimo passo, la lezione conta come fatta (per il piano d'allenamento)
+  useEffect(() => {
+    if (passo === t.passi.length - 1) void segnaTeoria(t.id)
+  }, [passo, t])
 
   // a ogni passo si riparte dall'inizio dell'animazione
   useEffect(() => {

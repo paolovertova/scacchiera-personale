@@ -1,3 +1,4 @@
+import { segnaPuzzle } from '../piano/attivita'
 import { db, type Puzzle } from '../../db/db'
 import { classificaPartita } from '../analisi/classifica'
 import { mosseDaPgn } from '../analisi/partita'
@@ -51,5 +52,6 @@ export async function registraTentativo(id: string, e: { errori: number; aiuti: 
   const s = aggiornaSm2(p, qualitaPuzzle(e), ora)
   const risolto = !e.soluzioneVista && e.errori === 0
   await db.puzzle.update(id, { ...s, tentativi: (p.tentativi ?? 0) + 1, risolti: (p.risolti ?? 0) + (risolto ? 1 : 0), ultimoTentativo: ora })
+  await segnaPuzzle() // per il piano d'allenamento
   return s.intervallo
 }

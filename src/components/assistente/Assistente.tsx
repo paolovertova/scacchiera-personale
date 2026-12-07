@@ -67,7 +67,12 @@ export function Assistente() {
             </button>
           </header>
           <div className="grid flex-1 content-start gap-2 overflow-y-auto px-3.5 py-3" aria-live="polite">
-            <Nuvola da="alfio">{PRESENTAZIONE}{chiaveGemini ? ', oppure scrivimi quello che vuoi.' : '.'}</Nuvola>
+            {messaggi.length === 0 && (
+              <Nuvola da="alfio">
+                {PRESENTAZIONE}
+                {chiaveGemini ? ', oppure scrivimi quello che vuoi.' : '.'}
+              </Nuvola>
+            )}
             {messaggi.map((m, i) => (
               <Nuvola key={i} da={m.da}>
                 {m.testo}

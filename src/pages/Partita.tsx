@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { segnaRevisione } from '../lib/piano/attivita'
 import { ArrowLeft, ExternalLink, Hand, Lightbulb, Maximize2, RefreshCw, Swords, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -87,6 +88,11 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
   const [orientamento, setOrientamento] = useState<'white' | 'black'>(partita.colore === 'b' ? 'black' : 'white')
   const [forme, setForme] = useState<Forma[]>([])
   const [disegno, setDisegno] = useState(false)
+  // rivedere una partita analizzata conta per il piano d'allenamento
+  const analizzata = !!analisi
+  useEffect(() => {
+    if (analizzata) void segnaRevisione(partita.id)
+  }, [analizzata, partita.id])
   const [pennello, setPennello] = useState<Pennello>('green')
 
   const { mosse, fens } = useMemo(() => mosseDaPgn(partita.pgn), [partita.pgn])
