@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { MODELLO_PREDEFINITO, provaChiave } from '../../lib/assistente/gemini'
+import { useEffect, useState } from 'react'
+import { modelloValido, provaChiave } from '../../lib/assistente/gemini'
 import { useImpostazioni } from '../../store/impostazioni'
 import { Bottone } from '../ui/Bottone'
 import { Interruttore } from '../ui/Interruttore'
@@ -12,6 +12,11 @@ export function PannelloAllenatore() {
   const [esito, setEsito] = useState<string | null>(null)
   const [provo, setProvo] = useState(false)
 
+  // Il vecchio campo «Modello» poteva essere riempito da Safari con l'email: lo si ripulisce
+  useEffect(() => {
+    if (s.modelloGemini && modelloValido(s.modelloGemini) !== s.modelloGemini) s.imposta('modelloGemini', '')
+  }, [s])
+
   const salva = async () => {
     const k = chiave.trim()
     if (!k) {
@@ -20,7 +25,7 @@ export function PannelloAllenatore() {
     }
     setProvo(true)
     setEsito(null)
-    const esito = await provaChiave(k, s.modelloGemini || MODELLO_PREDEFINITO)
+    const esito = await provaChiave(k, modelloValido(s.modelloGemini))
     setProvo(false)
     if (esito.valida) s.imposta('chiaveGemini', k)
     setEsito(esito.messaggio)
@@ -57,10 +62,11 @@ export function PannelloAllenatore() {
           <input
             id="gemini"
             type="password"
+            name="chiave-gemini"
             value={chiave}
             onChange={(e) => setChiave(e.target.value)}
             placeholder="Incolla qui la chiave"
-            autoComplete="off"
+            autoComplete="new-password"
             spellCheck={false}
             className="min-h-11 min-w-0 flex-1 rounded-xl border border-line bg-s2 px-3"
           />
@@ -73,21 +79,6 @@ export function PannelloAllenatore() {
             {esito}
           </p>
         )}
-      </div>
-      <div className="py-2.5">
-        <label htmlFor="modello" className="mb-1 block font-medium">
-          Modello di Gemini
-        </label>
-        <input
-          id="modello"
-          value={s.modelloGemini}
-          onChange={(e) => s.imposta('modelloGemini', e.target.value.trim())}
-          placeholder={MODELLO_PREDEFINITO}
-          autoCapitalize="off"
-          spellCheck={false}
-          className="min-h-11 w-full rounded-xl border border-line bg-s2 px-3"
-        />
-        <p className="mt-1.5 text-[13px] text-mut">Lascia vuoto per usare sempre l’ultimo modello «Flash», veloce e gratuito.</p>
       </div>
     </>
   )

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useEffect } from 'react'
 import { db } from '../db/db'
 import type { ContestoAssistente } from '../lib/assistente/contesto'
-import { chiediGemini, ErroreGemini, MODELLO_PREDEFINITO, type Messaggio } from '../lib/assistente/gemini'
+import { chiediGemini, ErroreGemini, modelloValido, type Messaggio } from '../lib/assistente/gemini'
 import { rispostaRegole, type Valuta } from '../lib/assistente/rispondi'
 import { Motore } from '../lib/motore/motore'
 import type { Linea } from '../lib/motore/uci'
@@ -83,7 +83,7 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
         risposta = await rispostaRegole(id, contesto, valuta, temiDeboli, !!chiaveGemini)
       } else if (chiaveGemini) {
         const linee = contesto?.fen ? await valuta(contesto.fen).catch(() => null) : null
-        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloGemini || MODELLO_PREDEFINITO, domanda: testo, contesto, linee, storia })
+        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloValido(modelloGemini), domanda: testo, contesto, linee, storia })
       } else {
         risposta =
           'Per rispondere a domande scritte liberamente mi serve una chiave gratuita di Google Gemini (Impostazioni → Allenatore). Intanto puoi usare le domande pronte qui sotto.'

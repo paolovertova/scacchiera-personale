@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { chiediGemini, provaChiave } from './gemini'
+import { chiediGemini, modelloValido, provaChiave } from './gemini'
 
 const ok = (testo: string) => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: testo }] } }] }), { status: 200 })
 const errore = (stato: number, corpo = '{}') => new Response(corpo, { status: stato })
@@ -68,5 +68,19 @@ describe('provaChiave', () => {
   it('dice che funziona quando risponde', async () => {
     finto(ok('ok'))
     expect(await provaChiave('k', undefined, 0)).toEqual({ valida: true, messaggio: expect.stringMatching('Funziona') })
+  })
+})
+
+describe('modelloValido', () => {
+  it('accetta solo nomi di modelli Gemini', () => {
+    expect(modelloValido('gemini-2.5-flash')).toBe('gemini-2.5-flash')
+    expect(modelloValido('nome@esempio.com')).toBe('gemini-flash-latest')
+    expect(modelloValido('')).toBe('gemini-flash-latest')
+  })
+
+  it("un'email nel campo del modello non finisce mai nell'indirizzo", async () => {
+    const chiamati = finto(ok('ok'))
+    await chiediGemini({ ...domanda, modello: 'nome@esempio.com' })
+    expect(chiamati).toEqual(['gemini-flash-latest'])
   })
 })

@@ -5,6 +5,15 @@ import type { ContestoAssistente } from './contesto'
 export const MODELLO_PREDEFINITO = 'gemini-flash-latest'
 const BASE = 'https://generativelanguage.googleapis.com/v1beta'
 
+/**
+ * Il modello scelto, solo se ha la forma di un modello Gemini; altrimenti quello predefinito.
+ * Evita di mandare a Google testo qualsiasi (per esempio un'email messa lì dal riempimento automatico).
+ */
+export function modelloValido(m: string | undefined | null): string {
+  const pulito = (m ?? '').trim().toLowerCase()
+  return /^gemini-[a-z0-9.-]{1,60}$/.test(pulito) ? pulito : MODELLO_PREDEFINITO
+}
+
 export interface Messaggio {
   da: 'io' | 'alfio'
   testo: string
@@ -73,7 +82,7 @@ interface OpzioniDomanda {
  * Se Google è sovraccarico (503) riprova, poi passa al modello leggero.
  */
 export async function chiediGemini(opz: OpzioniDomanda): Promise<string> {
-  const modelli = [...new Set([opz.modello || MODELLO_PREDEFINITO, ...MODELLI_RISERVA])]
+  const modelli = [...new Set([modelloValido(opz.modello), ...MODELLI_RISERVA])]
   let ultimo: ErroreGemini | null = null
   for (const modello of modelli) {
     for (let tentativo = 0; tentativo < 2; tentativo++) {
@@ -112,7 +121,7 @@ async function chiediUnaVolta(opz: OpzioniDomanda, modello: string): Promise<str
     const corpo = await r.text().catch(() => '')
     if (r.status === 400 && /API_KEY|API key/i.test(corpo)) throw new ErroreGemini('La chiave di Gemini non è valida: controllala in Impostazioni.', 400)
     if (r.status === 403) throw new ErroreGemini('La chiave di Gemini non ha accesso a questo modello.', 403)
-    if (r.status === 404) throw new ErroreGemini('Il modello di Gemini indicato in Impostazioni non esiste più: prova «gemini-flash-latest».', 404)
+    if (r.status === 404) throw new ErroreGemini('Il modello di Gemini non è disponibile: riprova più tardi.', 404)
     if (r.status === 429) throw new ErroreGemini('Hai finito le domande gratuite di Gemini per ora: riprova più tardi. Intanto uso le mie regole.', 429)
     if (r.status === 400) throw new ErroreGemini(`Gemini non ha capito la richiesta (400).`, 400)
     if (PASSEGGERO.has(r.status)) throw new ErroreGemini('Gemini è sovraccarico in questo momento: riprova tra qualche minuto. Intanto uso le mie regole.', r.status)
