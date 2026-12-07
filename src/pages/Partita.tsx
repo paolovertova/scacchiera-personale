@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ExternalLink, Lightbulb, Maximize2, RefreshCw, Swords, Trash2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Hand, Lightbulb, Maximize2, RefreshCw, Swords, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
@@ -389,6 +389,25 @@ function Visualizzatore({ partita }: { partita: TPartita }) {
           <div className={clsx('pl-8', concentrazione ? '' : 'lg:hidden')}>
             <ControlliMosse indice={posizioneCorrente} totale={totale} onVai={vai} />
           </div>
+          {!riprova && (
+            <div className="pl-8">
+              {variante ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-s2 px-3 py-2 text-[13px]">
+                  <span>
+                    <span className="font-semibold">Stai provando una variante.</span> Muovi i pezzi di entrambi i colori.
+                  </span>
+                  <Bottone piccolo variante="primario" onClick={() => setVariante(null)}>
+                    <ArrowLeft aria-hidden="true" /> Torna alla partita
+                  </Bottone>
+                </div>
+              ) : (
+                <p className="flex items-center gap-1.5 text-[13px] text-mut">
+                  <Hand className="size-4 shrink-0" aria-hidden="true" />
+                  Vuoi provare un’altra mossa? Muovi un pezzo sulla scacchiera: Stockfish ti dice com’è.
+                </p>
+              )}
+            </div>
+          )}
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-8">
             <StrumentiDisegno attivo={disegno} onAttiva={setDisegno} pennello={pennello} onPennello={setPennello} onCancella={() => setForme([])} numeroForme={forme.length} />
             <div className="flex gap-1">
