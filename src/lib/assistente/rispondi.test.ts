@@ -12,7 +12,7 @@ const temi = async () => [
 
 describe('risposte dell’allenatore', () => {
   it('le domande pronte dipendono dalla pagina', () => {
-    expect(domandePronte(null).map((d) => d.id)).toEqual(['allenare', 'aiuto'])
+    expect(domandePronte(null).map((d) => d.id)).toEqual(['allenare', 'forti', 'aiuto'])
     const p = domandePronte({ pagina: 'Puzzle', fen, segreto: true, fatti: [{ domanda: 'Di che tema è?', testo: 'Forchetta.' }] })
     expect(p[0]).toEqual({ id: 'fatto:0', testo: 'Di che tema è?' })
     expect(p[1].id).toBe('indizio')

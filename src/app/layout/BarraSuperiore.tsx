@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import { Logo } from '../../components/ui/Logo'
 import { IndicatoreCoda } from './IndicatoreCoda'
+import { PulsanteAggiorna } from './PulsanteAggiorna'
 
 /** Barra in alto su telefono e iPad verticale. */
 export function BarraSuperiore() {
@@ -13,6 +14,7 @@ export function BarraSuperiore() {
       </Link>
       <div className="flex items-center gap-1">
       <IndicatoreCoda compatto />
+      <PulsanteAggiorna />
       <Link
         to="/impostazioni"
         aria-label="Impostazioni"

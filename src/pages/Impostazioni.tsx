@@ -141,6 +141,12 @@ export default function Impostazioni() {
               onCambia={(v) => s.imposta('puzzlePerSessione', limita(v, 5, 30))}
             />
             <Interruttore
+              etichetta="Analizza da sola le partite nuove"
+              descrizione="All’apertura scarica le partite nuove da Chess.com e le analizza in sottofondo"
+              attivo={s.analisiAutomatica}
+              onCambia={(v) => s.imposta('analisiAutomatica', v)}
+            />
+            <Interruttore
               etichetta="Solo partite valutate"
               descrizione="Ignora le partite amichevoli nelle statistiche"
               attivo={s.soloValutate}

@@ -4,6 +4,7 @@ import { NavLink } from 'react-router'
 import { Logo } from '../../components/ui/Logo'
 import { VOCI_NAV } from '../navigazione'
 import { IndicatoreCoda } from './IndicatoreCoda'
+import { PulsanteAggiorna } from './PulsanteAggiorna'
 
 const classiVoce = ({ isActive }: { isActive: boolean }) =>
   clsx(
@@ -34,6 +35,7 @@ export function Sidebar() {
         <div className="flex justify-center xl:hidden">
           <IndicatoreCoda compatto />
         </div>
+        <PulsanteAggiorna conTesto />
         <NavLink to="/impostazioni" className={classiVoce} title="Impostazioni">
           <Settings strokeWidth={1.8} aria-hidden="true" />
           <span className="sr-only xl:not-sr-only">Impostazioni</span>

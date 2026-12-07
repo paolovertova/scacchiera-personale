@@ -1,5 +1,6 @@
 import clsx from 'clsx'
-import { SendHorizontal, Trash2, X } from 'lucide-react'
+import { SendHorizontal, Trash2, Volume2, VolumeX, X } from 'lucide-react'
+import { stopVoce, voceDisponibile } from '../../lib/assistente/voce'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { domandePronte } from '../../lib/assistente/contesto'
@@ -11,7 +12,7 @@ import { Robot } from './Robot'
 /** Il robottino allenatore: un pulsante sempre presente, un fumetto quando parla, la chat quando lo apri. */
 export function Assistente() {
   const { aperto, apri, messaggi, fumetto, chiudiFumetto, pensa, chiedi, contesto, svuota } = useAssistente()
-  const { allenatore, chiaveGemini } = useImpostazioni()
+  const { allenatore, chiaveGemini, allenatoreVoce, imposta } = useImpostazioni()
   const [testo, setTesto] = useState('')
   const fine = useRef<HTMLDivElement>(null)
 
@@ -42,6 +43,20 @@ export function Assistente() {
               <p className="font-bold">Franci</p>
               <p className="truncate text-[12px] text-mut">{contesto ? `Sto guardando: ${contesto.pagina}` : 'Il tuo allenatore'}</p>
             </div>
+            {voceDisponibile() && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (allenatoreVoce) stopVoce()
+                  imposta('allenatoreVoce', !allenatoreVoce)
+                }}
+                className="grid size-9 place-items-center rounded-lg text-mut hover:bg-s2"
+                aria-label={allenatoreVoce ? 'Franci non parla a voce alta' : 'Franci parla a voce alta'}
+                aria-pressed={allenatoreVoce}
+              >
+                {allenatoreVoce ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+              </button>
+            )}
             {messaggi.length > 0 && (
               <button type="button" onClick={svuota} className="grid size-9 place-items-center rounded-lg text-mut hover:bg-s2" aria-label="Cancella la conversazione">
                 <Trash2 className="size-4" aria-hidden="true" />

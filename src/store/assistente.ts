@@ -9,7 +9,9 @@ import type { Linea } from '../lib/motore/uci'
 import { NOMI_TEMI, type Tema } from '../lib/spiegazioni/spiega'
 import { profiloGiocatore } from '../lib/assistente/profilo'
 import { calcolaStatistiche } from '../lib/statistiche/calcola'
+import { calcolaResoconto, puntiFortiDeboli, testoResoconto } from '../lib/statistiche/resoconto'
 import { useImpostazioni } from './impostazioni'
+import { parla, stopVoce } from '../lib/assistente/voce'
 
 interface StatoAssistente {
   aperto: boolean
@@ -58,7 +60,12 @@ const profiloAttuale = async () => {
   const [partite, analisi, puzzle] = await Promise.all([db.partite.toArray(), db.analisi.toArray(), db.puzzle.toArray()])
   const stat = calcolaStatistiche(partite, new Map(analisi.map((a) => [a.partitaId, a])))
   const { nome, usernameChessCom } = useImpostazioni.getState()
-  profilo = { testo: profiloGiocatore({ nome, utente: usernameChessCom, stat, partite, puzzle }), quando: Date.now() }
+  const { forti, deboli } = puntiFortiDeboli(stat, puzzle)
+  const punti = [
+    forti.length ? `Punti forti: ${forti.map((p) => p.testo).join(' ')}` : '',
+    deboli.length ? `Punti deboli: ${deboli.map((p) => `${p.testo}${p.lezione ? ` (lezione consigliata nell'app: «${p.lezione.titolo}»)` : ''}`).join(' ')}` : '',
+  ].filter(Boolean)
+  profilo = { testo: [profiloGiocatore({ nome, utente: usernameChessCom, stat, partite, puzzle }), ...punti].join('\n'), quando: Date.now() }
   return profilo.testo
 }
 
@@ -70,7 +77,11 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
   messaggi: [],
   fumetto: null,
   pensa: false,
-  apri: (v) => set({ aperto: v ?? !get().aperto, fumetto: null }),
+  apri: (v) => {
+    const aperto = v ?? !get().aperto
+    if (!aperto) stopVoce()
+    set({ aperto, fumetto: null })
+  },
   impostaContesto: (contesto) => set({ contesto }),
   chiudiFumetto: () => set({ fumetto: null }),
   svuota: () => set({ messaggi: [] }),
@@ -78,6 +89,7 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
     const imp = useImpostazioni.getState()
     if (!imp.allenatore || !imp.allenatoreParla) return
     const messaggi = [...get().messaggi, { da: 'alfio' as const, testo }].slice(-40)
+    if (imp.allenatoreVoce) parla(testo)
     if (get().aperto) return set({ messaggi })
     set({ messaggi, fumetto: testo })
     clearTimeout(timerFumetto)
@@ -91,7 +103,12 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
     const contesto = get().contesto
     let risposta: string
     try {
-      if (id) {
+      if (id === 'allenare' || id === 'forti') {
+        // dai dati delle tue partite: punti deboli (con la lezione giusta) e punti forti
+        const [partite, analisi, puzzle] = await Promise.all([db.partite.toArray(), db.analisi.toArray(), db.puzzle.toArray()])
+        const r = calcolaResoconto(partite, new Map(analisi.map((a) => [a.partitaId, a])), puzzle)
+        risposta = testoResoconto(r, id === 'forti' ? 'forti' : 'lavoro')
+      } else if (id) {
         // domande pronte: rispondono le regole (veloci, gratis, senza Internet)
         risposta = await rispostaRegole(id, contesto, valuta, temiDeboli, !!chiaveGemini)
       } else if (chiaveGemini) {
@@ -108,6 +125,7 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
       risposta = e instanceof ErroreGemini ? e.message : 'Ops, qualcosa è andato storto. Riprova tra un attimo.'
     }
     set({ messaggi: [...get().messaggi, { da: 'alfio' as const, testo: risposta }].slice(-40), pensa: false })
+    if (useImpostazioni.getState().allenatoreVoce) parla(risposta)
   },
 }))
 

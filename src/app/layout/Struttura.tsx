@@ -3,9 +3,11 @@ import { Minimize2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { preparaAudio } from '../../lib/audio/suoni'
+import { sbloccaVoce } from '../../lib/assistente/voce'
 import { Assistente } from '../../components/assistente/Assistente'
 import { SchermataAccesso } from '../../components/cloud/SchermataAccesso'
 import { creaPuzzleMancanti } from '../../lib/puzzle/archivio'
+import { controlloAutomatico } from '../../lib/automatico'
 import { useCloud } from '../../store/cloud'
 import { useImpostazioni } from '../../store/impostazioni'
 import { useInterfaccia } from '../../store/interfaccia'
@@ -25,6 +27,14 @@ export function Struttura() {
   useEffect(() => {
     creaPuzzleMancanti().catch(() => 0)
     useCloud.getState().avvia() // accesso e sincronizzazione con il cloud, se configurato
+    // partite nuove da Chess.com e la loro analisi, in silenzio (dopo un attimo, per dare tempo al cloud)
+    const t = setTimeout(() => void controlloAutomatico(true), 4000)
+    const visibile = () => document.visibilityState === 'visible' && void controlloAutomatico()
+    document.addEventListener('visibilitychange', visibile)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('visibilitychange', visibile)
+    }
   }, [])
 
   useEffect(() => {
@@ -51,7 +61,10 @@ export function Struttura() {
   return (
     <div
       className={clsx('min-h-dvh lg:grid lg:grid-cols-[72px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)]', concentrazione && 'concentrazione lg:grid-cols-1 xl:grid-cols-1')}
-      onPointerDownCapture={preparaAudio}
+      onPointerDownCapture={() => {
+        preparaAudio()
+        sbloccaVoce()
+      }}
     >
       <a href="#contenuto" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-acc focus:px-3 focus:py-2 focus:text-acc-ink">
         Vai al contenuto

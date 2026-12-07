@@ -18,7 +18,7 @@ export interface ContestoAssistente {
   fatti?: Fatto[]
 }
 
-export type IdDomanda = 'valutazione' | 'minacce' | 'indizio' | 'migliore' | 'piano' | 'allenare' | 'aiuto'
+export type IdDomanda = 'valutazione' | 'minacce' | 'indizio' | 'migliore' | 'piano' | 'allenare' | 'forti' | 'aiuto'
 
 export const DOMANDE: Record<IdDomanda, string> = {
   valutazione: 'Com’è la posizione?',
@@ -26,7 +26,8 @@ export const DOMANDE: Record<IdDomanda, string> = {
   indizio: 'Dammi un indizio',
   migliore: 'Qual è la mossa migliore?',
   piano: 'Qual è il piano?',
-  allenare: 'Cosa mi conviene allenare?',
+  allenare: 'Su cosa devo lavorare?',
+  forti: 'Punti forti e deboli',
   aiuto: 'Cosa sai fare?',
 }
 
@@ -34,5 +35,5 @@ export const DOMANDE: Record<IdDomanda, string> = {
 export function domandePronte(c: ContestoAssistente | null): { id: string; testo: string }[] {
   const fatti = (c?.fatti ?? []).filter((f) => f.domanda).map((f, i) => ({ id: `fatto:${i}`, testo: f.domanda! }))
   const scacchi: IdDomanda[] = c?.fen ? (c.segreto ? ['indizio', 'minacce', 'piano', 'migliore'] : ['valutazione', 'minacce', 'migliore', 'piano']) : []
-  return [...fatti, ...scacchi.map((id) => ({ id, testo: DOMANDE[id] })), ...(c?.fen ? [] : [{ id: 'allenare', testo: DOMANDE.allenare }]), { id: 'aiuto', testo: DOMANDE.aiuto }]
+  return [...fatti, ...scacchi.map((id) => ({ id, testo: DOMANDE[id] })), ...(c?.fen ? [] : (['allenare', 'forti'] as const).map((id) => ({ id, testo: DOMANDE[id] }))), { id: 'aiuto', testo: DOMANDE.aiuto }]
 }

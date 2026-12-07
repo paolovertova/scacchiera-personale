@@ -1,9 +1,11 @@
-import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target, ThumbsUp, TriangleAlert } from 'lucide-react'
+import { Robot } from '../components/assistente/Robot'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { db, type Analisi } from '../db/db'
 import { riepilogoSettimana } from '../lib/statistiche/calcola'
+import { calcolaResoconto, type Resoconto } from '../lib/statistiche/resoconto'
 import { Scacchiera } from '../components/board/Scacchiera'
 import { classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
@@ -26,10 +28,11 @@ export default function Oggi() {
   const ora = new Date().getHours()
   const saluto = ora < 12 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera'
   const perSessione = useImpostazioni((s) => s.puzzlePerSessione)
-  const settimana = useLiveQuery(async () => {
-    const [partite, analisi, puzzle] = await Promise.all([db.partite.where('data').above(Date.now() - 15 * 86_400_000).toArray(), db.analisi.toArray(), db.puzzle.toArray()])
-    return riepilogoSettimana(partite, new Map(analisi.map((a) => [a.partitaId, a] as [string, Analisi])), puzzle)
+  const resoconto = useLiveQuery(async () => {
+    const [partite, analisi, puzzle] = await Promise.all([db.partite.toArray(), db.analisi.toArray(), db.puzzle.toArray()])
+    return calcolaResoconto(partite, new Map(analisi.map((a) => [a.partitaId, a] as [string, Analisi])), puzzle)
   }, [])
+  const settimana = resoconto?.settimana
   const puzzle = useLiveQuery(
     async () => ({
       totali: await db.puzzle.count(),
@@ -46,17 +49,25 @@ export default function Oggi() {
     const oggi = new Date().toDateString()
     const ultimo = localStorage.getItem('franci-saluto')
     if (ultimo === oggi) return
+    if (!resoconto) return
     localStorage.setItem('franci-saluto', oggi)
     const chi = nome.split(' ')[0]
+    // una volta a settimana, al posto del saluto, il resoconto
+    const sett = settimanaDellAnno(new Date())
+    if (ultimo && localStorage.getItem('franci-resoconto') !== sett && (resoconto.settimana.questa.partite || resoconto.errori.length)) {
+      localStorage.setItem('franci-resoconto', sett)
+      return useAssistente.getState().dici(fraseResoconto(resoconto, `${saluto}${chi ? ` ${chi}` : ''}`))
+    }
     if (!ultimo) return useAssistente.getState().dici(`Ciao${chi ? ` ${chi}` : ''}, sono Franci, il tuo allenatore! Toccami quando vuoi: ti spiego la posizione, le aperture e i tuoi errori.`)
     const cose = [puzzle.oggi && `${Math.min(puzzle.oggi, perSessione)} puzzle`, puzzle.aperture && `${puzzle.aperture} ${puzzle.aperture === 1 ? 'apertura' : 'aperture'} da ripassare`].filter(Boolean)
     useAssistente.getState().dici(`${saluto}${chi ? ` ${chi}` : ''}! ${cose.length ? `Oggi ti aspettano ${cose.join(' e ')}.` : 'Oggi sei in pari: gioca una partita e poi la rivediamo insieme.'}`)
-  }, [puzzle, nome, saluto, perSessione])
+  }, [puzzle, nome, saluto, perSessione, resoconto])
 
   return (
     <>
       <IntestazionePagina titolo={`${saluto}${nome ? `, ${nome}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
       {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
+      {resoconto && (resoconto.errori.length > 0 || resoconto.deboli.length > 0) && <ResocontoFranci r={resoconto} />}
       {puzzle && (puzzle.totali > 0 || puzzle.apertureTotali > 0) && (
         <Card className="mb-4 grid gap-3">
           <div className="flex items-center gap-3">
@@ -180,6 +191,93 @@ function Settimana({ dati }: { dati: ReturnType<typeof riepilogoSettimana> }) {
         ))}
       </dl>
       <p className="text-sm text-mut">{frase}</p>
+    </Card>
+  )
+}
+
+/** «2026-W49»: per dire il resoconto una volta sola a settimana. */
+function settimanaDellAnno(d: Date) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7))
+  const inizio = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+  return `${t.getUTCFullYear()}-W${Math.ceil(((t.getTime() - inizio.getTime()) / 86_400_000 + 1) / 7)}`
+}
+
+/** Il resoconto detto da Franci nel fumetto. */
+function fraseResoconto(r: Resoconto, saluto: string) {
+  const q = r.settimana.questa
+  const parti = [`${saluto}! Ecco il resoconto della settimana.`]
+  if (q.partite) parti.push(`Hai giocato ${q.partite} ${q.partite === 1 ? 'partita' : 'partite'}: ${q.vinte} vinte, ${q.patte} patte, ${q.perse} perse.`)
+  if (r.errori[0]) parti.push(`L’errore che ripeti di più è ${r.errori[0].nome.toLowerCase()}${r.errori[0].lezione ? `: questa settimana allenati con la lezione «${r.errori[0].lezione.titolo}».` : '.'}`)
+  return parti.join(' ')
+}
+
+/** Il resoconto di Franci: errori ricorrenti con la lezione giusta, punti forti e deboli. */
+function ResocontoFranci({ r }: { r: Resoconto }) {
+  return (
+    <Card className="mb-4 grid gap-4">
+      <div className="flex items-center gap-3">
+        <Robot dimensione={40} />
+        <div>
+          <h2 className="text-[20px] font-bold">Il resoconto di Franci</h2>
+          <p className="text-sm text-mut">Dalle tue partite analizzate: su cosa lavorare questa settimana.</p>
+        </div>
+      </div>
+      {r.errori.length > 0 && (
+        <div className="grid gap-2">
+          <p className="text-[12px] font-semibold tracking-wide text-mut uppercase">Errori che ripeti</p>
+          <ol className="grid gap-2 sm:grid-cols-3">
+            {r.errori.map((e, i) => (
+              <li key={e.tema}>
+                <Link to={e.lezione?.percorso ?? '/impara'} className="flex h-full items-center gap-3 rounded-xl bg-s2 p-3 hover:bg-s3">
+                  <b className="grid size-7 shrink-0 place-items-center rounded-full bg-s3 text-[13px]">{i + 1}</b>
+                  <span className="min-w-0 flex-1">
+                    <b>{e.nome}</b>
+                    <br />
+                    <span className="text-[13px] text-mut">
+                      {e.volte} volte{e.lezione ? ' · allenati' : ''}
+                    </span>
+                  </span>
+                  <ArrowRight className="size-4 text-acct" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <div className="grid gap-3 md:grid-cols-2">
+        {r.forti.length > 0 && (
+          <div className="grid content-start gap-1.5">
+            <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-mut uppercase">
+              <ThumbsUp className="size-4 text-acct" aria-hidden="true" /> Punti forti
+            </p>
+            <ul className="grid gap-1.5 text-sm">
+              {r.forti.slice(0, 3).map((p) => (
+                <li key={p.testo}>{p.testo}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {r.deboli.length > 0 && (
+          <div className="grid content-start gap-1.5">
+            <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-wide text-mut uppercase">
+              <TriangleAlert className="size-4 text-acct" aria-hidden="true" /> Da migliorare
+            </p>
+            <ul className="grid gap-1.5 text-sm">
+              {r.deboli.slice(0, 3).map((p) => (
+                <li key={p.testo}>
+                  {p.testo}{' '}
+                  {p.lezione && (
+                    <Link to={p.lezione.percorso} className="font-semibold text-acct">
+                      {p.lezione.titolo} →
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
     </Card>
   )
 }

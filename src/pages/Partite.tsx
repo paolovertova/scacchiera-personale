@@ -60,9 +60,17 @@ export default function Partite() {
   const azioni = (
     <>
       {daAnalizzare.length > 0 && (
-        <Bottone onClick={() => aggiungiAnalisi([...daAnalizzare].sort((a, b) => (b.data ?? 0) - (a.data ?? 0)).map((p) => p.id))}>
-          <Sparkles aria-hidden="true" /> Analizza {daAnalizzare.length === filtrate.length ? 'tutte' : 'queste'} ({daAnalizzare.length})
-        </Bottone>
+        <SceltaBlocco
+          totale={daAnalizzare.length}
+          onScegli={(n) =>
+            aggiungiAnalisi(
+              [...daAnalizzare]
+                .sort((a, b) => (b.data ?? 0) - (a.data ?? 0))
+                .slice(0, n)
+                .map((p) => p.id),
+            )
+          }
+        />
       )}
       <Bottone onClick={() => setImportOn(true)}>
         <FileText aria-hidden="true" /> Importa PGN
@@ -257,5 +265,34 @@ function PrimaSincronizzazione({ username, onAvvia }: { username: string; onAvvi
         </Bottone>
       </div>
     </Card>
+  )
+}
+
+/** Analisi a blocchi: le ultime 3, 10, 50, 100 partite non analizzate, oppure tutte. */
+function SceltaBlocco({ totale, onScegli }: { totale: number; onScegli: (n: number) => void }) {
+  const blocchi = [3, 10, 50, 100].filter((n) => n < totale)
+  return (
+    <label className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-line bg-s2 px-4 font-semibold hover:bg-s3">
+      <Sparkles className="size-[18px]" aria-hidden="true" />
+      Analizza… ({totale})
+      <select
+        aria-label="Quante partite analizzare"
+        value=""
+        onChange={(e) => {
+          if (e.target.value) onScegli(Number(e.target.value))
+        }}
+        className="absolute inset-0 cursor-pointer opacity-0"
+      >
+        <option value="" disabled>
+          Quante partite analizzare?
+        </option>
+        {blocchi.map((n) => (
+          <option key={n} value={n}>
+            Le ultime {n}
+          </option>
+        ))}
+        <option value={totale}>{totale === 1 ? 'Questa partita' : `Tutte (${totale})`}</option>
+      </select>
+    </label>
   )
 }

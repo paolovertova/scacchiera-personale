@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { db } from '../db/db'
 import { chiaveSync, sincronizzaChessCom, type ProgressoSync } from '../lib/import/chesscom'
 import { ErroreImport } from '../lib/import/pgn'
+import { accodaPartiteNuove } from '../lib/analisi/automatica'
 
 interface StatoSincronizzazione {
   inCorso: boolean
@@ -34,6 +35,8 @@ export const useSincronizzazione = create<StatoSincronizzazione>()((set, get) =>
       const testo =
         r.nuove === 0 ? 'Nessuna partita nuova: sei già aggiornato.' : r.nuove === 1 ? '1 partita nuova importata.' : `${r.nuove} partite nuove importate.`
       set({ messaggio: silenziosa && r.nuove === 0 ? null : testo })
+      // le partite appena arrivate (degli ultimi giorni) si analizzano da sole
+      if (r.nuove) await accodaPartiteNuove().catch(() => 0)
     } catch (e) {
       // In modalità silenziosa (sincronizzazione automatica) non disturbiamo se manca la rete
       if (!silenziosa) set({ errore: e instanceof ErroreImport ? e.message : 'Qualcosa è andato storto durante la sincronizzazione.' })

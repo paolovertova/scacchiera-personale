@@ -19,9 +19,13 @@ export interface Impostazioni {
   profondita: number
   puzzlePerSessione: number
   soloValutate: boolean
+  /** Scarica e analizza da solo le partite nuove. */
+  analisiAutomatica: boolean
   /** L'allenatore Franci: compare, commenta da solo, chiave gratuita di Gemini per le domande libere. */
   allenatore: boolean
   allenatoreParla: boolean
+  /** Franci legge ad alta voce quello che dice. */
+  allenatoreVoce: boolean
   chiaveGemini: string
   modelloGemini: string
 }
@@ -39,8 +43,10 @@ export const PREDEFINITE: Impostazioni = {
   profondita: 15,
   puzzlePerSessione: 10,
   soloValutate: false,
+  analisiAutomatica: true,
   allenatore: true,
   allenatoreParla: true,
+  allenatoreVoce: true,
   chiaveGemini: '',
   modelloGemini: '',
 }

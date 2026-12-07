@@ -4,6 +4,7 @@ import { useImpostazioni } from '../../store/impostazioni'
 import { Bottone } from '../ui/Bottone'
 import { Interruttore } from '../ui/Interruttore'
 import { Robot } from './Robot'
+import { parla, voceDisponibile } from '../../lib/assistente/voce'
 
 /** Impostazioni di Franci: quando compare, se parla da solo, chiave di Gemini per le domande libere. */
 export function PannelloAllenatore() {
@@ -46,6 +47,17 @@ export function PannelloAllenatore() {
         attivo={s.allenatoreParla}
         onCambia={(v) => s.imposta('allenatoreParla', v)}
       />
+      {voceDisponibile() && (
+        <Interruttore
+          etichetta="Franci parla a voce alta"
+          descrizione="Legge le risposte e i commenti con la voce del dispositivo (anche senza Internet)"
+          attivo={s.allenatoreVoce}
+          onCambia={(v) => {
+            s.imposta('allenatoreVoce', v)
+            if (v) parla('Ciao, sono Franci. Da adesso ti parlo a voce alta.')
+          }}
+        />
+      )}
       <div className="py-2.5">
         <label htmlFor="gemini" className="mb-1 block font-medium">
           Chiave di Google Gemini (facoltativa, gratis)
