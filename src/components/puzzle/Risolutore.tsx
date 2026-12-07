@@ -15,6 +15,7 @@ import { alternativaValida, eMatto } from '../../lib/puzzle/verifica'
 import { NOMI_TEMI, type Tema } from '../../lib/spiegazioni/spiega'
 import { lineaLeggibile } from '../revisione/PannelloMossa'
 import { indizio } from '../../lib/assistente/conoscenza'
+import { percheSbagliata } from '../../lib/puzzle/perche'
 import { useAssistente, useContestoAssistente } from '../../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
 import { Bottone } from '../ui/Bottone'
@@ -55,7 +56,18 @@ export function Risolutore({
   const iniziale = (): [string, string] | undefined => (ultimaIniziale ? [ultimaIniziale.slice(0, 2), ultimaIniziale.slice(2, 4)] : undefined)
   const [ultima, setUltima] = useState<[string, string] | undefined>(iniziale)
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
-  const esito = useRef<EsitoPuzzle>({ errori: 0, aiuti: 0, soluzioneVista: false })
+  const [perche, setPerche] = useState<string | null>(null)
+  // sul telefono porto in vista l'esito (giusto, sbagliato, risolto) se è sotto la barra
+  const esitoRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (stato === 'sbagliata' || stato === 'risolto' || stato === 'alternativa' || stato === 'mostrata')
+      esitoRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [stato, perche])
+  const esito = useRef<EsitoPuzzle>({
+    errori: 0,
+    aiuti: 0,
+    soluzioneVista: false,
+  })
   const finito = useRef(false)
   const versione = useRef(0) // annulla le risposte in ritardo se il puzzle cambia
   const fenPasso = useRef(puzzle.fen) // posizione in cui tocca a me, al passo corrente
@@ -67,9 +79,21 @@ export function Risolutore({
     mioColore: colore,
     segreto: !['risolto', 'alternativa', 'mostrata'].includes(stato),
     fatti: [
-      ...(temiNomi.length ? [{ domanda: 'Di che tema è?', testo: `Il tema di questo puzzle: ${temiNomi.join(', ').toLowerCase()}.` }] : []),
+      ...(temiNomi.length
+        ? [
+            {
+              domanda: 'Di che tema è?',
+              testo: `Il tema di questo puzzle: ${temiNomi.join(', ').toLowerCase()}.`,
+            },
+          ]
+        : []),
       ...(puzzle.mossaGiocata
-        ? [{ domanda: 'Cosa avevo giocato?', testo: `In partita avevi giocato ${sanItaliano(sanDaUci(puzzle.fen, puzzle.mossaGiocata) ?? puzzle.mossaGiocata)}. Ora cerca la mossa giusta!` }]
+        ? [
+            {
+              domanda: 'Cosa avevo giocato?',
+              testo: `In partita avevi giocato ${sanItaliano(sanDaUci(puzzle.fen, puzzle.mossaGiocata) ?? puzzle.mossaGiocata)}. Ora cerca la mossa giusta!`,
+            },
+          ]
         : []),
     ],
   })
@@ -84,6 +108,7 @@ export function Risolutore({
     setEvidenzia(undefined)
     esito.current = { errori: 0, aiuti: 0, soluzioneVista: false }
     finito.current = false
+    setPerche(null)
   }, [puzzle.id, puzzle.fen])
 
   function chiudi(s: Stato) {
@@ -101,7 +126,11 @@ export function Risolutore({
       if (v !== versione.current) return
       const c = new Chess(fenOra)
       const u = puzzle.soluzione[k]
-      const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
+      const m = c.move({
+        from: u.slice(0, 2),
+        to: u.slice(2, 4),
+        promotion: u[4],
+      })
       suonoMossa(m.san)
       fenPasso.current = c.fen()
       setFen(c.fen())
@@ -123,6 +152,7 @@ export function Risolutore({
     }
     const uci = m.from + m.to + (m.promotion ?? '')
     const fenPrima = fenPasso.current
+    setPerche(null)
     setFen(c.fen())
     setUltima([m.from, m.to])
     const giusta = uci === puzzle.soluzione[passo] || eMatto(c.fen())
@@ -137,13 +167,17 @@ export function Risolutore({
     const v = versione.current
     setStato('verifico')
     let valida = false
-    if (puzzle.attesa) {
-      try {
-        const r = await motoreInterattivo().cerca(c.fen(), { profondita: 14, tempo: 2500 })
-        valida = alternativaValida(puzzle.attesa, daValutazione(r.valutazione), colore)
-      } catch {
-        valida = false
-      }
+    let dopo = null
+    try {
+      // anche se Stockfish non risponde, dopo qualche secondo la scacchiera si sblocca
+      const r = await Promise.race([
+        motoreInterattivo().cerca(c.fen(), { profondita: 14, tempo: 2500 }),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error('tempo')), 8000)),
+      ])
+      dopo = daValutazione(r.valutazione)
+      if (puzzle.attesa) valida = alternativaValida(puzzle.attesa, dopo, colore)
+    } catch {
+      valida = false
     }
     if (v !== versione.current) return
     if (valida) {
@@ -156,6 +190,7 @@ export function Risolutore({
     // al secondo errore Alfio dà un indizio, senza svelare la mossa
     if (esito.current.errori === 2 && puzzle.soluzione[passo]) useAssistente.getState().dici(`Non mollare! ${indizio(fenPrima, puzzle.soluzione[passo])}`)
     setEvidenzia({ [m.to]: 'err' })
+    setPerche(percheSbagliata(fenPrima, uci, passo === 0 ? puzzle.attesa : undefined, puzzle.soluzione.slice(passo), dopo))
     setStato('sbagliata')
     // il pezzo torna indietro: si può subito riprovare
     setTimeout(() => {
@@ -181,18 +216,25 @@ export function Risolutore({
     const resto = puzzle.soluzione.slice(passo)
     chiudi('mostrata')
     resto.forEach((u, i) => {
-      setTimeout(() => {
-        if (v !== versione.current) return
-        try {
-          const m = c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
-          suonoMossa(m.san)
-          setFen(c.fen())
-          setUltima([m.from, m.to])
-          setEvidenzia(undefined)
-        } catch {
-          /* linea non più valida: mi fermo */
-        }
-      }, 250 + i * 700)
+      setTimeout(
+        () => {
+          if (v !== versione.current) return
+          try {
+            const m = c.move({
+              from: u.slice(0, 2),
+              to: u.slice(2, 4),
+              promotion: u[4],
+            })
+            suonoMossa(m.san)
+            setFen(c.fen())
+            setUltima([m.from, m.to])
+            setEvidenzia(undefined)
+          } catch {
+            /* linea non più valida: mi fermo */
+          }
+        },
+        250 + i * 700,
+      )
     })
   }
 
@@ -210,7 +252,7 @@ export function Risolutore({
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-290px),720px)] gap-3 lg:max-w-[min(100%,calc(100dvh-200px),720px)]">
+      <div className="mx-auto grid w-full max-w-[min(100%,calc(100dvh-370px),720px)] gap-3 lg:max-w-[min(100%,calc(100dvh-230px),720px)]">
         <Scacchiera
           fen={fen}
           orientamento={colore === 'w' ? 'white' : 'black'}
@@ -220,35 +262,62 @@ export function Risolutore({
           evidenzia={evidenzia}
           etichetta={consegna}
         />
+        {/* Esito e pulsanti subito sotto la scacchiera: sul telefono devono vedersi senza scorrere */}
+        <div ref={esitoRef} className="grid scroll-mt-4 scroll-mb-32 gap-2.5 rounded-2xl border border-line bg-s1 p-3 lg:scroll-mb-6" aria-live="polite">
+          {stato === 'gioca' && passo > 0 && <p className="text-sm font-semibold text-best">Giusto! Continua.</p>}
+          {stato === 'gioca' && passo === 0 && <p className="text-sm text-mut">{consegna}</p>}
+          {stato === 'risponde' && <p className="text-sm font-semibold text-best">Giusto! Ora risponde l’avversario…</p>}
+          {stato === 'verifico' && <p className="text-sm text-mut">Mossa diversa dalla soluzione: chiedo a Stockfish se vince lo stesso…</p>}
+          {stato === 'sbagliata' && (
+            <p className="flex items-center gap-2 text-sm font-semibold text-blun">
+              <XCircle className="size-5" aria-hidden="true" /> Non è la mossa giusta: riprova.
+            </p>
+          )}
+          {stato === 'sbagliata' && perche && (
+            <p className="text-sm">
+              <span className="font-semibold">Perché: </span>
+              {perche}
+            </p>
+          )}
+          {stato === 'risolto' && (
+            <p className="flex items-center gap-2 font-semibold text-best">
+              <CheckCircle2 className="size-5" aria-hidden="true" />{' '}
+              {esito.current.errori === 0 && esito.current.aiuti === 0 ? 'Perfetto, risolto al primo colpo!' : 'Risolto!'}
+            </p>
+          )}
+          {stato === 'alternativa' && (
+            <p className="flex items-center gap-2 font-semibold text-best">
+              <CheckCircle2 className="size-5" aria-hidden="true" /> Anche questa mossa vince: Stockfish la approva.
+            </p>
+          )}
+          {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
+
+          <div className="flex flex-wrap gap-2">
+            {!fine ? (
+              <>
+                <Bottone piccolo onClick={suggerimento} disabled={stato !== 'gioca' && stato !== 'sbagliata'}>
+                  <Lightbulb aria-hidden="true" /> Suggerimento
+                </Bottone>
+                <Bottone piccolo variante="trasparente" onClick={mostraSoluzione} disabled={stato === 'verifico' || stato === 'risponde'}>
+                  <Eye aria-hidden="true" /> Mostra soluzione
+                </Bottone>
+              </>
+            ) : (
+              <Bottone variante="primario" onClick={onProssimo}>
+                {testoProssimo} <ChevronRight aria-hidden="true" />
+              </Bottone>
+            )}
+          </div>
+        </div>
       </div>
-      <Card className="grid gap-4 p-4" aria-live="polite">
+      <Card className="grid gap-4 p-4">
         <div>
           <p className="flex items-center gap-2 text-[17px] font-bold">
             <span className={clsx('size-3.5 rounded-full border border-line', colore === 'w' ? 'bg-white' : 'bg-black')} aria-hidden="true" />
             {consegna}
           </p>
-          <p className="mt-1 text-sm text-mut">
-            {mieMosse > 1 ? `${mieMosse} mosse da trovare` : 'Una mossa da trovare'}
-          </p>
+          <p className="mt-1 text-sm text-mut">{mieMosse > 1 ? `${mieMosse} mosse da trovare` : 'Una mossa da trovare'}</p>
         </div>
-
-        {stato === 'verifico' && <p className="text-sm text-mut">Mossa diversa dalla soluzione: chiedo a Stockfish se vince lo stesso…</p>}
-        {stato === 'sbagliata' && (
-          <p className="flex items-center gap-2 text-sm font-semibold text-blun">
-            <XCircle className="size-5" aria-hidden="true" /> Non è la mossa giusta: riprova.
-          </p>
-        )}
-        {stato === 'risolto' && (
-          <p className="flex items-center gap-2 font-semibold text-best">
-            <CheckCircle2 className="size-5" aria-hidden="true" /> {esito.current.errori === 0 && esito.current.aiuti === 0 ? 'Perfetto, risolto al primo colpo!' : 'Risolto!'}
-          </p>
-        )}
-        {stato === 'alternativa' && (
-          <p className="flex items-center gap-2 font-semibold text-best">
-            <CheckCircle2 className="size-5" aria-hidden="true" /> Anche questa mossa vince: Stockfish la approva.
-          </p>
-        )}
-        {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
 
         {fine && (
           <div className="grid gap-2 rounded-xl bg-s2 p-3 text-sm">
@@ -271,23 +340,6 @@ export function Risolutore({
             )}
           </div>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          {!fine ? (
-            <>
-              <Bottone piccolo onClick={suggerimento} disabled={stato !== 'gioca' && stato !== 'sbagliata'}>
-                <Lightbulb aria-hidden="true" /> Suggerimento
-              </Bottone>
-              <Bottone piccolo variante="trasparente" onClick={mostraSoluzione} disabled={stato === 'verifico' || stato === 'risponde'}>
-                <Eye aria-hidden="true" /> Mostra soluzione
-              </Bottone>
-            </>
-          ) : (
-            <Bottone variante="primario" onClick={onProssimo}>
-              {testoProssimo} <ChevronRight aria-hidden="true" />
-            </Bottone>
-          )}
-        </div>
 
         {partita && (
           <p className="border-t border-line pt-3 text-[13px] text-mut">
