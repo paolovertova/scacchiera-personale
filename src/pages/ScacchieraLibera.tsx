@@ -1,16 +1,17 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Maximize2, RefreshCw, RotateCcw } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Maximize2, RefreshCw, RotateCcw } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Scacchiera, type PezzoPromozione } from '../components/board/Scacchiera'
+import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
 import { StrumentiDisegno } from '../components/board/StrumentiDisegno'
 import { Bottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
 import { suona, suonoMossa } from '../lib/audio/suoni'
 import type { Forma, Pennello } from '../lib/chess/disegno'
-import { sanItaliano } from '../lib/chess/notazione'
 import { useInterfaccia } from '../store/interfaccia'
+import { useTastiMosse } from '../hooks/useTastiMosse'
 
 const INIZIALE = new Chess().fen()
 
@@ -37,12 +38,13 @@ export default function ScacchieraLibera() {
   const [testoFen, setTestoFen] = useState('')
   const [erroreFen, setErroreFen] = useState('')
   const { concentrazione, setConcentrazione } = useInterfaccia()
-  const listaRef = useRef<HTMLOListElement>(null)
 
   const fen = indice === 0 ? partenza : storia[indice - 1].fen
   const ultima = indice > 0 ? storia[indice - 1] : undefined
   const stato = useMemo(() => descriviStato(fen), [fen])
   const sfasamento = useMemo(() => (new Chess(partenza).turn() === 'b' ? 1 : 0), [partenza])
+  // Da una FEN il numero di mossa può non essere 1
+  const numeroIniziale = useMemo(() => Number(partenza.split(' ')[5]) || 1, [partenza])
 
   function mossa(da: string, a: string, promozione?: PezzoPromozione) {
     const chess = new Chess(fen)
@@ -76,24 +78,7 @@ export default function ScacchieraLibera() {
     setTestoFen('')
   }
 
-  // Frecce della tastiera per scorrere le mosse (su computer e iPad con tastiera)
-  useEffect(() => {
-    const tasto = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest('input, textarea')) return
-      if (e.key === 'ArrowLeft') vai(indice - 1)
-      else if (e.key === 'ArrowRight') vai(indice + 1)
-      else if (e.key === 'Home') vai(0)
-      else if (e.key === 'End') vai(storia.length)
-      else return
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', tasto)
-    return () => window.removeEventListener('keydown', tasto)
-  })
-
-  useEffect(() => {
-    listaRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' })
-  }, [indice])
+  useTastiMosse(indice, storia.length, vai)
 
   return (
     <>
@@ -104,7 +89,7 @@ export default function ScacchieraLibera() {
         />
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className={clsx('mx-auto grid w-full gap-3', concentrazione ? 'max-w-[min(100%,calc(100dvh-140px))]' : 'max-w-[min(100%,calc(100dvh-200px),720px)]')}>
+        <div className={clsx('mx-auto grid w-full gap-3', concentrazione ? 'max-w-[min(100%,calc(100dvh-140px))]' : 'max-w-[min(100%,calc(100dvh-290px),720px)] xl:max-w-[min(100%,calc(100dvh-200px),720px)]')}>
           <Scacchiera
             fen={fen}
             orientamento={orientamento}
@@ -117,6 +102,9 @@ export default function ScacchieraLibera() {
             pennello={pennello}
             etichetta={`Scacchiera: ${stato}`}
           />
+          <div className="xl:hidden">
+            <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <StrumentiDisegno
               attivo={disegno}
@@ -143,37 +131,17 @@ export default function ScacchieraLibera() {
               <h2 className="text-[17px] font-bold">Mosse</h2>
               <span className="text-[13px] text-mut" aria-live="polite">{stato}</span>
             </div>
-            {storia.length === 0 ? (
-              <p className="py-6 text-center text-sm text-mut">Muovi un pezzo per iniziare. Le mosse appariranno qui.</p>
-            ) : (
-              <ol ref={listaRef} className="grid max-h-64 grid-cols-[2.5em_1fr_1fr] gap-x-1 gap-y-0.5 overflow-y-auto text-[15px]" aria-label="Lista delle mosse">
-                {storia.map((m, i) => {
-                  // Se la posizione di partenza ha il Nero al tratto, la prima mossa va nella colonna di destra
-                  const p = i + sfasamento
-                  return (
-                    <li key={i} className="contents">
-                      {(p % 2 === 0 || i === 0) && (
-                        <span className="py-1 font-titolo text-mut tabular-nums">{Math.floor(p / 2) + 1}.</span>
-                      )}
-                      {i === 0 && sfasamento === 1 && <span className="py-1 text-mut">…</span>}
-                      <button
-                        type="button"
-                        onClick={() => vai(i + 1)}
-                        aria-current={indice === i + 1}
-                        className={clsx('rounded-md px-2 py-1 text-left font-medium', indice === i + 1 ? 'bg-acc text-acc-ink' : 'hover:bg-s2')}
-                      >
-                        {sanItaliano(m.san)}
-                      </button>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-            <div className="mt-3 grid grid-cols-4 gap-1.5">
-              <Bottone piccolo aria-label="Inizio" onClick={() => vai(0)} disabled={indice === 0}><ChevronFirst aria-hidden="true" /></Bottone>
-              <Bottone piccolo aria-label="Mossa precedente" onClick={() => vai(indice - 1)} disabled={indice === 0}><ChevronLeft aria-hidden="true" /></Bottone>
-              <Bottone piccolo aria-label="Mossa successiva" onClick={() => vai(indice + 1)} disabled={indice === storia.length}><ChevronRight aria-hidden="true" /></Bottone>
-              <Bottone piccolo aria-label="Fine" onClick={() => vai(storia.length)} disabled={indice === storia.length}><ChevronLast aria-hidden="true" /></Bottone>
+            <ListaMosse
+              mosse={storia.map((m) => m.san)}
+              indice={indice}
+              onVai={vai}
+              primaNero={sfasamento === 1}
+              numeroIniziale={numeroIniziale}
+              vuota="Muovi un pezzo per iniziare. Le mosse appariranno qui."
+              className="max-h-64"
+            />
+            <div className="mt-3 hidden xl:block">
+              <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
             </div>
           </Card>
 

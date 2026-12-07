@@ -5,10 +5,11 @@ import { classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
 import { Chip } from '../components/ui/Chip'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
+import { FASE_ATTUALE } from '../app/versione'
 import { useImpostazioni } from '../store/impostazioni'
 
-const PASSI = [
-  { icona: Download, titolo: 'Importa le partite', testo: 'Da Chess.com con il tuo username, oppure incollando un PGN.', fase: 2 },
+const PASSI: { icona: typeof Download; titolo: string; testo: string; fase: number; link?: string }[] = [
+  { icona: Download, titolo: 'Importa le partite', testo: 'Da Chess.com con il tuo username, oppure incollando un PGN.', fase: 2, link: '/partite' },
   { icona: Target, titolo: 'Rivedi gli errori', testo: 'Stockfish analizza ogni mossa e ti mostra cosa era meglio.', fase: 3 },
   { icona: Puzzle, titolo: 'Allenati ogni giorno', testo: 'I tuoi errori diventano puzzle da ripassare.', fase: 5 },
   { icona: BookOpen, titolo: 'Studia le aperture', testo: 'Lezioni col Bianco e col Nero, con ripasso.', fase: 7 },
@@ -27,10 +28,10 @@ export default function Oggi() {
         <Card className="grid content-start gap-4">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-[22px] font-bold">Come funziona</h2>
-            <Chip>Fase 1 di 8</Chip>
+            <Chip>Fase {FASE_ATTUALE} di 8</Chip>
           </div>
           <ol className="grid gap-3">
-            {PASSI.map(({ icona: Icona, titolo, testo, fase }, i) => (
+            {PASSI.map(({ icona: Icona, titolo, testo, fase, link }, i) => (
               <li key={titolo} className="flex gap-3.5 rounded-xl bg-s2 p-3.5">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-s3 text-acct">
                   <Icona className="size-5" aria-hidden="true" />
@@ -40,7 +41,13 @@ export default function Oggi() {
                     {i + 1}. {titolo}
                   </p>
                   <p className="text-sm text-mut">{testo}</p>
-                  <p className="mt-1 text-xs text-mut">Disponibile dalla Fase {fase}</p>
+                  {fase <= FASE_ATTUALE && link ? (
+                    <Link to={link} className="mt-1 inline-flex items-center gap-1 text-sm font-semibold text-acct">
+                      Inizia ora <ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <p className="mt-1 text-xs text-mut">Disponibile dalla Fase {fase}</p>
+                  )}
                 </div>
               </li>
             ))}

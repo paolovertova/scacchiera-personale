@@ -11,6 +11,7 @@ const Impara = lazy(() => import('../pages/Impara'))
 const Statistiche = lazy(() => import('../pages/Statistiche'))
 const Impostazioni = lazy(() => import('../pages/Impostazioni'))
 const ScacchieraLibera = lazy(() => import('../pages/ScacchieraLibera'))
+const Partita = lazy(() => import('../pages/Partita'))
 const NonTrovata = lazy(() => import('../pages/NonTrovata'))
 
 const attesa = (el: ReactNode) => <Suspense fallback={<p className="py-10 text-center text-mut">Caricamento…</p>}>{el}</Suspense>
@@ -25,6 +26,7 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Oggi /> },
       { path: 'partite', element: attesa(<Partite />) },
+      { path: 'partite/:id', element: attesa(<Partita />) },
       { path: 'puzzle', element: attesa(<Puzzle />) },
       { path: 'aperture', element: attesa(<Aperture />) },
       { path: 'impara', element: attesa(<Impara />) },

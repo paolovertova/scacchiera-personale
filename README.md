@@ -11,7 +11,8 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
 
 - [x] **Fase 1 – Base**: struttura, navigazione, temi chiaro/scuro, scacchiera con 4 temi e 3 set di pezzi,
       promozione, frecce disegnate col dito, modalità concentrazione, impostazioni, database, PWA, pubblicazione automatica.
-- [ ] Fase 2 – Import da Chess.com e PGN
+- [x] **Fase 2 – Import**: sincronizzazione incrementale da Chess.com, PGN incollati o da file, colore riconosciuto,
+      lista con filtri e ricerca, visualizzatore della partita con orologi ([%clk]).
 - [ ] Fase 3 – Analisi con Stockfish e revisione della partita
 - [ ] Fase 4 – Spiegazioni degli errori
 - [ ] Fase 5 – Puzzle dai propri errori con ripetizione spaziata
@@ -37,7 +38,8 @@ src/
   app/          router, navigazione e struttura delle pagine
   components/   ui (bottoni, card…) e board (scacchiera, disegno, pezzi)
   pages/        una pagina per sezione
-  lib/          logica pura e testata (scacchi, disegno, audio)
+  lib/          logica pura e testata (scacchi, import, partite, audio)
+  hooks/        hook React condivisi
   store/        impostazioni (zustand, salvate nel localStorage)
   db/           schema Dexie (IndexedDB)
   styles/       temi, scacchiera e set di pezzi

@@ -9,8 +9,13 @@ const partita = (id: string, data: number): Partita => ({
   cadenza: 'blitz',
   valutata: true,
   colore: 'w',
+  bianco: 'paoloxem',
+  nero: 'lupo_di_mare',
   avversario: 'lupo_di_mare',
   risultato: 'vinta',
+  esito: '1-0',
+  semimosse: 2,
+  importata: 0,
   analizzata: 0,
 })
 

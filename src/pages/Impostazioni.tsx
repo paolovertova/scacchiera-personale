@@ -7,7 +7,9 @@ import { Card } from '../components/ui/Card'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
 import { Interruttore } from '../components/ui/Interruttore'
 import { Segmentato } from '../components/ui/Segmentato'
+import { useNavigate } from 'react-router'
 import { suona } from '../lib/audio/suoni'
+import { useSincronizzazione } from '../store/sincronizzazione'
 import { limita, useImpostazioni, type SetPezzi, type TemaScacchiera } from '../store/impostazioni'
 
 const TEMI_SCACCHIERA: { valore: TemaScacchiera; nome: string }[] = [
@@ -24,6 +26,8 @@ const SET_PEZZI: { valore: SetPezzi; nome: string }[] = [
 
 export default function Impostazioni() {
   const s = useImpostazioni()
+  const sync = useSincronizzazione()
+  const navigate = useNavigate()
 
   return (
     <>
@@ -88,6 +92,20 @@ export default function Impostazioni() {
               aiuto="Serve per scaricare le partite e capire con che colore giocavi."
             />
             <Campo id="li" etichetta="Username Lichess (facoltativo)" valore={s.usernameLichess} onCambia={(v) => s.imposta('usernameLichess', v.trim())} />
+            <div className="py-2.5">
+              <p className="font-medium">Storico di Chess.com</p>
+              <p className="mb-2 text-[13px] text-mut">Scarica anche le partite più vecchie. Quelle già importate non vengono duplicate.</p>
+              <Bottone
+                piccolo
+                disabled={!s.usernameChessCom || sync.inCorso}
+                onClick={() => {
+                  sync.scaricaTutto(s.usernameChessCom)
+                  navigate('/partite')
+                }}
+              >
+                {sync.inCorso ? 'Sincronizzazione in corso…' : 'Scarica tutto lo storico'}
+              </Bottone>
+            </div>
           </Sezione>
 
           <Sezione titolo="Analisi e allenamento">

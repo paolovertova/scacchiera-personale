@@ -1,0 +1,44 @@
+import { create } from 'zustand'
+import { db } from '../db/db'
+import { chiaveSync, sincronizzaChessCom, type ProgressoSync } from '../lib/import/chesscom'
+import { ErroreImport } from '../lib/import/pgn'
+
+interface StatoSincronizzazione {
+  inCorso: boolean
+  progresso: ProgressoSync | null
+  messaggio: string | null
+  errore: string | null
+  /** Avvia la sincronizzazione; continua anche cambiando pagina. */
+  avvia: (username: string, mesi?: number | null, silenziosa?: boolean) => Promise<void>
+  /** Riscarica tutto lo storico (le partite già presenti non vengono duplicate). */
+  scaricaTutto: (username: string) => Promise<void>
+  chiudiMessaggio: () => void
+}
+
+export const useSincronizzazione = create<StatoSincronizzazione>()((set, get) => ({
+  inCorso: false,
+  progresso: null,
+  messaggio: null,
+  errore: null,
+  chiudiMessaggio: () => set({ messaggio: null, errore: null }),
+  scaricaTutto: async (username) => {
+    if (get().inCorso) return
+    await db.meta.delete(chiaveSync(username))
+    await get().avvia(username, null)
+  },
+  avvia: async (username, mesi = 3, silenziosa = false) => {
+    if (get().inCorso) return
+    set({ inCorso: true, progresso: null, errore: null, messaggio: null })
+    try {
+      const r = await sincronizzaChessCom({ username, mesi, onProgresso: (progresso) => set({ progresso }) })
+      const testo =
+        r.nuove === 0 ? 'Nessuna partita nuova: sei già aggiornato.' : r.nuove === 1 ? '1 partita nuova importata.' : `${r.nuove} partite nuove importate.`
+      set({ messaggio: silenziosa && r.nuove === 0 ? null : testo })
+    } catch (e) {
+      // In modalità silenziosa (sincronizzazione automatica) non disturbiamo se manca la rete
+      if (!silenziosa) set({ errore: e instanceof ErroreImport ? e.message : 'Qualcosa è andato storto durante la sincronizzazione.' })
+    } finally {
+      set({ inCorso: false, progresso: null })
+    }
+  },
+}))
