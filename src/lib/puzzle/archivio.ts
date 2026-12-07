@@ -50,6 +50,6 @@ export async function registraTentativo(id: string, e: { errori: number; aiuti: 
   if (!p) return 0
   const s = aggiornaSm2(p, qualitaPuzzle(e), ora)
   const risolto = !e.soluzioneVista && e.errori === 0
-  await db.puzzle.update(id, { ...s, tentativi: (p.tentativi ?? 0) + 1, risolti: (p.risolti ?? 0) + (risolto ? 1 : 0) })
+  await db.puzzle.update(id, { ...s, tentativi: (p.tentativi ?? 0) + 1, risolti: (p.risolti ?? 0) + (risolto ? 1 : 0), ultimoTentativo: ora })
   return s.intervallo
 }

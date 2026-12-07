@@ -22,7 +22,9 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
 - [x] **Fase 5 – Puzzle**: ogni errore, errore grave e occasione persa diventa un puzzle (anche a più mosse),
   sessione del giorno con ripetizione spaziata SM-2, allenamento libero per fase e tema, mosse alternative accettate
   se Stockfish conferma che vincono, casa rossa e pezzo che torna indietro, suggerimento e soluzione.
-- [ ] Fase 6 – Statistiche
+- [x] **Fase 6 – Statistiche**: punteggio, Elo e precisione nel tempo, precisione ed errori per fase, errori e
+  orologio (per tempo rimasto e per velocità della mossa), errori ricorrenti con allenamento dedicato, aperture
+  col Bianco e col Nero, riepilogo settimanale nella pagina Oggi.
 - [ ] Fase 7 – Impara e Aperture
 - [ ] Fase 8 – Rifinitura, backup, Firebase (con login e sincronizzazione)
 

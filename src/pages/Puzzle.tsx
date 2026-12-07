@@ -34,9 +34,10 @@ export default function Puzzle() {
   const tutti = useLiveQuery(() => db.puzzle.toArray(), [])
   const [sessione, setSessione] = useState<Sessione | null>(null)
   const [preparo, setPreparo] = useState(true)
-  const [filtroTemi, setFiltroTemi] = useState<string[]>([])
-  const [filtroFase, setFiltroFase] = useState<FiltroFase>('tutte')
   const [params, setParams] = useSearchParams()
+  // Dalle statistiche: /puzzle?tema=forchetta preseleziona il tema
+  const [filtroTemi, setFiltroTemi] = useState<string[]>(() => (params.get('tema') ? [params.get('tema')!] : []))
+  const [filtroFase, setFiltroFase] = useState<FiltroFase>('tutte')
 
   // Le partite analizzate prima della Fase 5 non hanno ancora i loro puzzle
   useEffect(() => {

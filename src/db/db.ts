@@ -77,6 +77,7 @@ export interface Puzzle {
   creato?: number
   tentativi?: number
   risolti?: number
+  ultimoTentativo?: number
   // ripetizione spaziata (SM-2)
   facilita: number
   intervallo: number

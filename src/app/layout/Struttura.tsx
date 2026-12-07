@@ -3,6 +3,7 @@ import { Minimize2 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { preparaAudio } from '../../lib/audio/suoni'
+import { creaPuzzleMancanti } from '../../lib/puzzle/archivio'
 import { useImpostazioni } from '../../store/impostazioni'
 import { useInterfaccia } from '../../store/interfaccia'
 import { BarraSchede } from './BarraSchede'
@@ -16,6 +17,11 @@ export function Struttura() {
   const { pathname } = useLocation()
 
   // Applica il tema a <html>; "sistema" segue le preferenze del dispositivo
+  // All'avvio: puzzle per le partite analizzate che non li hanno ancora (es. prima della Fase 5)
+  useEffect(() => {
+    creaPuzzleMancanti().catch(() => 0)
+  }, [])
+
   useEffect(() => {
     const media = window.matchMedia('(prefers-color-scheme: light)')
     const applica = () => {

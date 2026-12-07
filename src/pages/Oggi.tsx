@@ -1,7 +1,8 @@
 import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router'
-import { db } from '../db/db'
+import { db, type Analisi } from '../db/db'
+import { riepilogoSettimana } from '../lib/statistiche/calcola'
 import { Scacchiera } from '../components/board/Scacchiera'
 import { classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
@@ -23,11 +24,16 @@ export default function Oggi() {
   const ora = new Date().getHours()
   const saluto = ora < 12 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera'
   const perSessione = useImpostazioni((s) => s.puzzlePerSessione)
+  const settimana = useLiveQuery(async () => {
+    const [partite, analisi, puzzle] = await Promise.all([db.partite.where('data').above(Date.now() - 15 * 86_400_000).toArray(), db.analisi.toArray(), db.puzzle.toArray()])
+    return riepilogoSettimana(partite, new Map(analisi.map((a) => [a.partitaId, a] as [string, Analisi])), puzzle)
+  }, [])
   const puzzle = useLiveQuery(async () => ({ totali: await db.puzzle.count(), oggi: await db.puzzle.where('scadenza').belowOrEqual(Date.now()).count() }), [])
 
   return (
     <>
       <IntestazionePagina titolo={`${saluto}${username ? `, ${username}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
+      {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
       {puzzle && puzzle.totali > 0 && (
         <Card className="mb-4 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -94,5 +100,46 @@ export default function Oggi() {
         </Card>
       </div>
     </>
+  )
+}
+
+/** Riepilogo degli ultimi 7 giorni, confrontato con la settimana prima. */
+function Settimana({ dati }: { dati: ReturnType<typeof riepilogoSettimana> }) {
+  const { questa: q, precedente: p } = dati
+  const diff = q.precisione !== null && p.precisione !== null ? q.precisione - p.precisione : null
+  const frase =
+    diff === null
+      ? q.precisione !== null
+        ? `Precisione media ${Math.round(q.precisione)}%.`
+        : 'Analizza le partite per vedere la precisione.'
+      : Math.abs(diff) < 1
+        ? `Precisione stabile, ${Math.round(q.precisione!)}%.`
+        : diff > 0
+          ? `Precisione in crescita: ${Math.round(q.precisione!)}% (+${Math.round(diff)} rispetto alla settimana prima).`
+          : `Precisione in calo: ${Math.round(q.precisione!)}% (${Math.round(diff)} rispetto alla settimana prima).`
+  return (
+    <Card className="mb-4 grid gap-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[20px] font-bold">La tua settimana</h2>
+        <Link to="/statistiche" className="inline-flex items-center gap-1 text-sm font-semibold text-acct">
+          Statistiche <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[
+          ['Partite', String(q.partite), p.partite ? `${p.partite} la settimana prima` : ''],
+          ['Risultati', `${q.vinte}–${q.patte}–${q.perse}`, 'vinte, patte, perse'],
+          ['Precisione', q.precisione === null ? '–' : `${Math.round(q.precisione)}%`, p.precisione === null ? '' : `prima ${Math.round(p.precisione)}%`],
+          ['Puzzle', String(q.puzzle), 'ripassati'],
+        ].map(([k, v, n]) => (
+          <div key={k} className="rounded-xl bg-s2 p-3">
+            <dt className="text-[12px] text-mut">{k}</dt>
+            <dd className="font-titolo text-[22px] font-bold tabular-nums">{v}</dd>
+            {n && <dd className="text-[11.5px] text-mut">{n}</dd>}
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm text-mut">{frase}</p>
+    </Card>
   )
 }
