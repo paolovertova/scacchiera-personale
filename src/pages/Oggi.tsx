@@ -20,7 +20,7 @@ const PASSI: { icona: typeof Download; titolo: string; testo: string; fase: numb
 
 /** Pagina iniziale. Per ora accoglie e spiega il percorso; dalla Fase 5 mostrerà l'allenamento del giorno. */
 export default function Oggi() {
-  const username = useImpostazioni((s) => s.usernameChessCom)
+  const nome = useImpostazioni((s) => s.nome.trim() || s.usernameChessCom)
   const ora = new Date().getHours()
   const saluto = ora < 12 ? 'Buongiorno' : ora < 18 ? 'Buon pomeriggio' : 'Buonasera'
   const perSessione = useImpostazioni((s) => s.puzzlePerSessione)
@@ -40,7 +40,7 @@ export default function Oggi() {
 
   return (
     <>
-      <IntestazionePagina titolo={`${saluto}${username ? `, ${username}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
+      <IntestazionePagina titolo={`${saluto}${nome ? `, ${nome}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
       {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
       {puzzle && (puzzle.totali > 0 || puzzle.apertureTotali > 0) && (
         <Card className="mb-4 grid gap-3">

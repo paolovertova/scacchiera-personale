@@ -12,6 +12,8 @@ export interface Impostazioni {
   suoni: boolean
   animazioni: boolean
   coordinate: boolean
+  /** Il nome con cui l'app ti saluta. */
+  nome: string
   usernameChessCom: string
   usernameLichess: string
   profondita: number
@@ -28,6 +30,7 @@ export const PREDEFINITE: Impostazioni = {
   suoni: true,
   animazioni: true,
   coordinate: true,
+  nome: 'Paolo Vertova',
   usernameChessCom: '',
   usernameLichess: '',
   profondita: 15,

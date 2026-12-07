@@ -86,6 +86,7 @@ export default function Impostazioni() {
 
         <div className="grid gap-4">
           <Sezione titolo="Profili di gioco">
+            <Campo id="nome" etichetta="Il tuo nome" valore={s.nome} onCambia={(v) => s.imposta('nome', v)} aiuto="Lo uso per salutarti nella pagina Oggi." />
             <Campo
               id="cc"
               etichetta="Username Chess.com"
