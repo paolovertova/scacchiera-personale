@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { FileText, RefreshCw, Search, X } from 'lucide-react'
+import { FileText, RefreshCw, Search, Sparkles, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { create } from 'zustand'
@@ -16,6 +16,7 @@ import { filtraPartite, FILTRI_VUOTI, riepilogo, type Filtri } from '../lib/part
 import { tempoFa } from '../lib/partite/formato'
 import { useImpostazioni } from '../store/impostazioni'
 import { useSincronizzazione } from '../store/sincronizzazione'
+import { useCodaAnalisi } from '../store/codaAnalisi'
 
 // I filtri restano impostati quando si apre una partita e si torna alla lista
 const useFiltri = create<{ filtri: Filtri; mostrate: number; set: (f: Partial<Filtri>) => void; altre: () => void }>()((set) => ({
@@ -33,6 +34,8 @@ export default function Partite() {
   const sync = useSincronizzazione()
   const { filtri, mostrate, set, altre } = useFiltri()
   const [importOn, setImportOn] = useState(false)
+  const coda = useCodaAnalisi((s) => s.coda)
+  const aggiungiAnalisi = useCodaAnalisi((s) => s.aggiungi)
 
   const partite = useLiveQuery(() => db.partite.toArray(), [])
   // null = mai sincronizzato; undefined = sto ancora leggendo
@@ -52,8 +55,14 @@ export default function Partite() {
 
   if (partite === undefined || statoSync === undefined) return <p className="py-10 text-center text-mut">Caricamento…</p>
 
+  const daAnalizzare = filtrate.filter((p) => !p.analizzata && !coda.includes(p.id))
   const azioni = (
     <>
+      {daAnalizzare.length > 0 && (
+        <Bottone onClick={() => aggiungiAnalisi(daAnalizzare.map((p) => p.id))}>
+          <Sparkles aria-hidden="true" /> Analizza {daAnalizzare.length === filtrate.length ? 'tutte' : 'queste'} ({daAnalizzare.length})
+        </Bottone>
+      )}
       <Bottone onClick={() => setImportOn(true)}>
         <FileText aria-hidden="true" /> Importa PGN
       </Bottone>

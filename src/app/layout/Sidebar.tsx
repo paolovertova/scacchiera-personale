@@ -3,6 +3,7 @@ import { Settings } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { Logo } from '../../components/ui/Logo'
 import { VOCI_NAV } from '../navigazione'
+import { IndicatoreCoda } from './IndicatoreCoda'
 
 const classiVoce = ({ isActive }: { isActive: boolean }) =>
   clsx(
@@ -26,7 +27,8 @@ export function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <div className="mt-auto">
+      <div className="mt-auto grid gap-2">
+        <IndicatoreCoda />
         <NavLink to="/impostazioni" className={classiVoce}>
           <Settings strokeWidth={1.8} aria-hidden="true" />
           Impostazioni

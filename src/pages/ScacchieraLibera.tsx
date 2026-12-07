@@ -1,6 +1,14 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
-import { Maximize2, RefreshCw, RotateCcw } from 'lucide-react'
+import { Maximize2, RefreshCw, RotateCcw, Swords } from 'lucide-react'
+import { Link } from 'react-router'
+import { BarraValutazione } from '../components/revisione/BarraValutazione'
+import { lineaLeggibile } from '../components/revisione/PannelloMossa'
+import { Interruttore } from '../components/ui/Interruttore'
+import { classiBottone } from '../components/ui/Bottone'
+import { useMotoreLive } from '../hooks/useMotoreLive'
+import { valutaFinale } from '../lib/analisi/analizza'
+import { formattaValutazione, probBianco } from '../lib/analisi/valutazione'
 import { useMemo, useState } from 'react'
 import { Scacchiera, type PezzoPromozione } from '../components/board/Scacchiera'
 import { ControlliMosse, ListaMosse } from '../components/board/ListaMosse'
@@ -37,11 +45,15 @@ export default function ScacchieraLibera() {
   const [pennello, setPennello] = useState<Pennello>('green')
   const [testoFen, setTestoFen] = useState('')
   const [erroreFen, setErroreFen] = useState('')
+  const [analisiOn, setAnalisiOn] = useState(false)
   const { concentrazione, setConcentrazione } = useInterfaccia()
 
   const fen = indice === 0 ? partenza : storia[indice - 1].fen
   const ultima = indice > 0 ? storia[indice - 1] : undefined
   const stato = useMemo(() => descriviStato(fen), [fen])
+  const live = useMotoreLive(analisiOn ? fen : null, 20)
+  const linea0 = live.valutazione?.linee[0]
+  const valLive = analisiOn ? (linea0 ? { cp: linea0.cp, mate: linea0.mate, migliore: linea0.pv[0] ?? null, linea: linea0.pv } : valutaFinale(fen)) : null
   const sfasamento = useMemo(() => (new Chess(partenza).turn() === 'b' ? 1 : 0), [partenza])
   // Da una FEN il numero di mossa può non essere 1
   const numeroIniziale = useMemo(() => Number(partenza.split(' ')[5]) || 1, [partenza])
@@ -90,7 +102,10 @@ export default function ScacchieraLibera() {
       )}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className={clsx('mx-auto grid w-full gap-3', concentrazione ? 'max-w-[min(100%,calc(100dvh-140px))]' : 'max-w-[min(100%,calc(100dvh-290px),720px)] xl:max-w-[min(100%,calc(100dvh-200px),720px)]')}>
+          <div className={clsx('grid gap-2.5', analisiOn ? 'grid-cols-[22px_minmax(0,1fr)]' : 'grid-cols-1')}>
+          {analisiOn && <BarraValutazione probBianco={valLive ? probBianco(valLive) : null} testo={valLive ? formattaValutazione(valLive) : '…'} girata={orientamento === 'black'} />}
           <Scacchiera
+            frecceAuto={analisiOn && valLive?.migliore ? [{ orig: valLive.migliore.slice(0, 2), dest: valLive.migliore.slice(2, 4), brush: 'blue' }] : undefined}
             fen={fen}
             orientamento={orientamento}
             mobile="turno"
@@ -102,6 +117,7 @@ export default function ScacchieraLibera() {
             pennello={pennello}
             etichetta={`Scacchiera: ${stato}`}
           />
+          </div>
           <div className="xl:hidden">
             <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
           </div>
@@ -143,6 +159,26 @@ export default function ScacchieraLibera() {
             <div className="mt-3 hidden xl:block">
               <ControlliMosse indice={indice} totale={storia.length} onVai={vai} />
             </div>
+          </Card>
+
+          <Card className="p-4">
+            <Interruttore etichetta="Analisi di Stockfish" descrizione="Valutazione e mossa migliore (freccia blu)" attivo={analisiOn} onCambia={setAnalisiOn} />
+            {analisiOn && (
+              <p className="mt-1 text-sm text-mut" aria-live="polite">
+                {valLive?.migliore ? (
+                  <>
+                    <b className="text-ink">{formattaValutazione(valLive)}</b> · profondità {live.valutazione?.profondita ?? 0} · <span className="font-mono text-[12.5px]">{lineaLeggibile(fen, valLive.linea, 6)}</span>
+                  </>
+                ) : valLive ? (
+                  'Partita finita.'
+                ) : (
+                  'Stockfish sta pensando…'
+                )}
+              </p>
+            )}
+            <Link to={`/gioca?fen=${encodeURIComponent(fen)}`} className={clsx(classiBottone('normale', true), 'mt-3')}>
+              <Swords aria-hidden="true" /> Gioca contro Stockfish da qui
+            </Link>
           </Card>
 
           {!concentrazione && (

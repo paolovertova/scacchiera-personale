@@ -1,6 +1,7 @@
 import { Settings } from 'lucide-react'
 import { Link } from 'react-router'
 import { Logo } from '../../components/ui/Logo'
+import { IndicatoreCoda } from './IndicatoreCoda'
 
 /** Barra in alto su telefono e iPad verticale. */
 export function BarraSuperiore() {
@@ -10,6 +11,8 @@ export function BarraSuperiore() {
         <Logo dimensione={28} />
         Scacchiera
       </Link>
+      <div className="flex items-center gap-1">
+      <IndicatoreCoda compatto />
       <Link
         to="/impostazioni"
         aria-label="Impostazioni"
@@ -17,6 +20,7 @@ export function BarraSuperiore() {
       >
         <Settings className="size-[22px]" strokeWidth={1.8} aria-hidden="true" />
       </Link>
+      </div>
     </header>
   )
 }

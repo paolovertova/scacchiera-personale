@@ -13,7 +13,9 @@ Il lavoro procede in 8 fasi (vedi `riferimenti/demo/PIANO.md`).
       promozione, frecce disegnate col dito, modalità concentrazione, impostazioni, database, PWA, pubblicazione automatica.
 - [x] **Fase 2 – Import**: sincronizzazione incrementale da Chess.com, PGN incollati o da file, colore riconosciuto,
       lista con filtri e ricerca, visualizzatore della partita con orologi ([%clk]).
-- [ ] Fase 3 – Analisi con Stockfish e revisione della partita
+- [x] **Fase 3 – Revisione**: Stockfish 19 (WASM, in un Web Worker) con coda di analisi, classificazione delle mosse,
+      precisione stile Lichess, barra e grafico della valutazione, varianti libere, "Gioca la migliore", "Riprova",
+      riepilogo dell'allenatore, partite contro Stockfish (4 livelli) e analisi dal vivo nella scacchiera libera.
 - [ ] Fase 4 – Spiegazioni degli errori
 - [ ] Fase 5 – Puzzle dai propri errori con ripetizione spaziata
 - [ ] Fase 6 – Statistiche
@@ -49,5 +51,5 @@ riferimenti/demo/  la demo di design usata come riferimento
 ## Licenze
 
 Il progetto è distribuito sotto **GPL-3.0** (vedi `LICENSE`), compatibile con le librerie usate:
-chessground (GPL-3.0) e Stockfish (GPL-3.0).
+chessground (GPL-3.0) e Stockfish.js 19 (GPL-3.0, file in `public/engine/` con la sua licenza `COPYING.txt`).
 Pezzi: cburnett e merida (GPL-2.0 o successiva), chessnut (Apache-2.0, Alexis Luengas).

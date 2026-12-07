@@ -2,7 +2,12 @@ import clsx from 'clsx'
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { sanItaliano } from '../../lib/chess/notazione'
+import type { Classe } from '../../db/db'
+import { SimboloClasse } from '../revisione/SimboloClasse'
 import { Bottone } from '../ui/Bottone'
+
+// Nella lista si segnano solo le mosse notevoli, come su Chess.com
+const MOSTRA: Classe[] = ['bril', 'great', 'inac', 'mist', 'miss', 'blun']
 
 /**
  * Lista delle mosse a due colonne in notazione italiana.
@@ -17,6 +22,7 @@ export function ListaMosse({
   numeroIniziale = 1,
   vuota = 'Nessuna mossa.',
   className,
+  classi,
 }: {
   mosse: string[]
   indice: number
@@ -25,6 +31,8 @@ export function ListaMosse({
   numeroIniziale?: number
   vuota?: string
   className?: string
+  /** Classe di ogni mossa dopo l'analisi: mostra il simbolo e colora gli errori. */
+  classi?: (Classe | undefined)[]
 }) {
   const lista = useRef<HTMLOListElement>(null)
   const sfasamento = primaNero ? 1 : 0
@@ -54,9 +62,10 @@ export function ListaMosse({
               type="button"
               onClick={() => onVai(i + 1)}
               aria-current={indice === i + 1}
-              className={clsx('rounded-md px-2 py-1 text-left font-medium', indice === i + 1 ? 'bg-acc text-acc-ink' : 'hover:bg-s2')}
+              className={clsx('flex items-center gap-1.5 rounded-md px-2 py-1 text-left font-medium', indice === i + 1 ? 'bg-acc text-acc-ink' : 'hover:bg-s2')}
             >
               {sanItaliano(san)}
+              {classi?.[i] && MOSTRA.includes(classi[i]!) && <SimboloClasse classe={classi[i]!} />}
             </button>
           </li>
         )

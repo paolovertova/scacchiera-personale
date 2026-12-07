@@ -30,7 +30,7 @@ export function RigaPartita({ p }: { p: Partita }) {
   return (
     <Link
       to={percorsoPartita(p.id)}
-      className="grid grid-cols-[44px_minmax(0,1fr)_20px] items-center gap-3.5 rounded-2xl border border-line bg-s1 px-4 py-3.5 transition-colors hover:border-mut sm:grid-cols-[44px_minmax(0,1.5fr)_minmax(0,1fr)_20px]"
+      className="grid grid-cols-[44px_minmax(0,1fr)_auto_20px] items-center gap-3.5 rounded-2xl border border-line bg-s1 px-4 py-3.5 transition-colors hover:border-mut sm:grid-cols-[44px_minmax(0,1.5fr)_minmax(0,1fr)_auto_20px]"
     >
       <span className={clsx('grid size-11 place-items-center rounded-xl font-titolo text-[15px] font-extrabold', b.classe)} aria-label={b.nome} role="img">
         {b.testo}
@@ -53,7 +53,36 @@ export function RigaPartita({ p }: { p: Partita }) {
           {p.motivo && ` · ${p.motivo}`}
         </span>
       </span>
+      <Sintesi p={p} />
       <ChevronRight className="size-5 text-mut" aria-hidden="true" />
     </Link>
+  )
+}
+
+/** Precisione ed errori della partita analizzata (o un'etichetta "da analizzare"). */
+function Sintesi({ p }: { p: Partita }) {
+  const s = p.sintesi
+  if (!s) return <span className="w-[72px] text-right text-[12px] text-mut">da analizzare</span>
+  return (
+    <span className="grid w-[72px] justify-items-end gap-1">
+      <span className="font-titolo text-[19px] leading-none font-bold tabular-nums" aria-label={`Precisione ${Math.round(s.precisione)}%`}>
+        {Math.round(s.precisione)}
+        <span className="text-[11px] font-semibold text-mut">%</span>
+      </span>
+      <span className="flex gap-1" aria-label={`${s.gravi} errori gravi, ${s.errori + s.perse} errori, ${s.imprecisioni} imprecisioni`}>
+        {s.gravi > 0 && <Conta n={s.gravi} classe="blun" />}
+        {s.errori + s.perse > 0 && <Conta n={s.errori + s.perse} classe="mist" />}
+        {s.imprecisioni > 0 && <Conta n={s.imprecisioni} classe="inac" />}
+      </span>
+    </span>
+  )
+}
+
+function Conta({ n, classe }: { n: number; classe: 'blun' | 'mist' | 'inac' }) {
+  return (
+    <span className="grid h-[18px] min-w-[22px] place-items-center rounded-[5px] px-1 font-titolo text-[11px] font-bold text-white" style={{ background: `var(--c-${classe})`, color: classe === 'inac' ? '#2a2000' : undefined }}>
+      {n}
+      {classe === 'blun' ? '??' : classe === 'mist' ? '?' : '?!'}
+    </span>
   )
 }

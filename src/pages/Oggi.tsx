@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Download, Puzzle, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, Download, Puzzle, Swords, Target } from 'lucide-react'
 import { Link } from 'react-router'
 import { Scacchiera } from '../components/board/Scacchiera'
 import { classiBottone } from '../components/ui/Bottone'
@@ -10,7 +10,7 @@ import { useImpostazioni } from '../store/impostazioni'
 
 const PASSI: { icona: typeof Download; titolo: string; testo: string; fase: number; link?: string }[] = [
   { icona: Download, titolo: 'Importa le partite', testo: 'Da Chess.com con il tuo username, oppure incollando un PGN.', fase: 2, link: '/partite' },
-  { icona: Target, titolo: 'Rivedi gli errori', testo: 'Stockfish analizza ogni mossa e ti mostra cosa era meglio.', fase: 3 },
+  { icona: Target, titolo: 'Rivedi gli errori', testo: 'Stockfish analizza ogni mossa e ti mostra cosa era meglio.', fase: 3, link: '/partite' },
   { icona: Puzzle, titolo: 'Allenati ogni giorno', testo: 'I tuoi errori diventano puzzle da ripassare.', fase: 5 },
   { icona: BookOpen, titolo: 'Studia le aperture', testo: 'Lezioni col Bianco e col Nero, con ripasso.', fase: 7 },
 ]
@@ -65,8 +65,8 @@ export default function Oggi() {
             <Link to="/scacchiera" className={classiBottone('primario')}>
               Apri la scacchiera <ArrowRight aria-hidden="true" />
             </Link>
-            <Link to="/impostazioni" className={classiBottone('normale')}>
-              Personalizza
+            <Link to="/gioca" className={classiBottone('normale')}>
+              <Swords aria-hidden="true" /> Gioca contro Stockfish
             </Link>
           </div>
         </Card>

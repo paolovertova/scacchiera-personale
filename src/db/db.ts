@@ -11,7 +11,7 @@ export type Risultato = 'vinta' | 'persa' | 'patta' | 'sconosciuto'
 
 export interface Partita {
   id: string // URL della partita (Chess.com/Lichess) o "pgn:<hash>" per i PGN senza link: evita i doppioni
-  fonte: 'chesscom' | 'lichess' | 'pgn'
+  fonte: 'chesscom' | 'lichess' | 'pgn' | 'motore'
   pgn: string
   data: number // timestamp di fine partita (ms)
   cadenza: Cadenza
@@ -36,21 +36,27 @@ export interface Partita {
   link?: string
   importata: number // quando è stata salvata
   analizzata: 0 | 1 // numero e non booleano: IndexedDB non indicizza i booleani
+  /** Sintesi dell'analisi per la lista (del mio colore, o del Bianco se non lo so). */
+  sintesi?: { precisione: number; imprecisioni: number; errori: number; gravi: number; perse: number }
 }
 
-export interface MossaAnalizzata {
-  cp: number // valutazione dal punto di vista del Bianco, in centipedoni
-  mate: number | null
-  migliore: string // UCI
-  linea: string[] // UCI
-  seconda?: { cp: number; mossa: string }
+export type Classe = 'bril' | 'great' | 'best' | 'exc' | 'good' | 'inac' | 'mist' | 'miss' | 'blun'
+
+/** Valutazione di Stockfish di una posizione (dal punto di vista del Bianco). */
+export interface ValutazionePosizione {
+  cp: number | null // centipedoni; ±10000 = scacco matto già sulla scacchiera
+  mate: number | null // matto in N (positivo = matta il Bianco)
+  migliore: string | null // mossa migliore in UCI (null a partita finita)
+  linea: string[] // variante principale in UCI
+  seconda?: { cp: number | null; mate: number | null; mossa: string }
 }
 
 export interface Analisi {
   partitaId: string
   profondita: number
-  posizioni: MossaAnalizzata[]
+  posizioni: ValutazionePosizione[] // una per posizione: iniziale + dopo ogni semimossa
   precisione: { w: number; b: number }
+  conteggi: { w: Partial<Record<Classe, number>>; b: Partial<Record<Classe, number>> }
   creata: number
 }
 

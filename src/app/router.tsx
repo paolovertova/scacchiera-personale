@@ -12,6 +12,7 @@ const Statistiche = lazy(() => import('../pages/Statistiche'))
 const Impostazioni = lazy(() => import('../pages/Impostazioni'))
 const ScacchieraLibera = lazy(() => import('../pages/ScacchieraLibera'))
 const Partita = lazy(() => import('../pages/Partita'))
+const Gioca = lazy(() => import('../pages/Gioca'))
 const NonTrovata = lazy(() => import('../pages/NonTrovata'))
 
 const attesa = (el: ReactNode) => <Suspense fallback={<p className="py-10 text-center text-mut">Caricamento…</p>}>{el}</Suspense>
@@ -33,6 +34,7 @@ export const router = createHashRouter([
       { path: 'statistiche', element: attesa(<Statistiche />) },
       { path: 'impostazioni', element: attesa(<Impostazioni />) },
       { path: 'scacchiera', element: attesa(<ScacchieraLibera />) },
+      { path: 'gioca', element: attesa(<Gioca />) },
       { path: '*', element: attesa(<NonTrovata />) },
     ],
   },

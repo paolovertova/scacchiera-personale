@@ -33,6 +33,8 @@ export interface PropsScacchiera {
   pennello?: Pennello
   etichetta?: string
   className?: string
+  /** Bollino sopra una casa (es. la classe dell'ultima mossa nella revisione). */
+  simbolo?: { casa: string; contenuto: React.ReactNode }
 }
 
 const LETTERE = { q: 'Q', r: 'R', b: 'B', n: 'N' } as const
@@ -56,6 +58,7 @@ export function Scacchiera({
   pennello = 'green',
   etichetta = 'Scacchiera',
   className,
+  simbolo,
 }: PropsScacchiera) {
   const holder = useRef<HTMLDivElement>(null)
   const el = useRef<HTMLDivElement>(null)
@@ -212,6 +215,7 @@ export function Scacchiera({
       aria-label={etichetta}
     >
       <div ref={el} />
+      {simbolo && <Bollino casa={simbolo.casa} orientamento={orientamento}>{simbolo.contenuto}</Bollino>}
       {disegno && (
         <div
           className="strato-disegno"
@@ -248,4 +252,20 @@ function aShape(f: Forma): DrawShape {
 }
 function daShape(s: DrawShape): Forma {
   return s.dest ? { orig: s.orig, dest: s.dest, brush: s.brush ?? 'green' } : { orig: s.orig, brush: s.brush ?? 'green' }
+}
+
+/** Bollino nell'angolo in alto a destra di una casa. */
+function Bollino({ casa, orientamento, children }: { casa: string; orientamento: Colore; children: React.ReactNode }) {
+  const col = casa.charCodeAt(0) - 97
+  const riga = Number(casa[1]) - 1
+  const x = orientamento === 'white' ? col : 7 - col
+  const y = orientamento === 'white' ? 7 - riga : riga
+  return (
+    <div
+      className="pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 drop-shadow-md"
+      style={{ left: `${Math.min(97, ((x + 1) / 8) * 100 - 0.4)}%`, top: `${Math.max(3, (y / 8) * 100 + 0.4)}%` }}
+    >
+      {children}
+    </div>
+  )
 }
