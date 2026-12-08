@@ -39,6 +39,7 @@ function finto(risposte: Record<string, unknown>) {
 }
 
 describe('sincronizzaChessCom', () => {
+  const MARZO = new Date('2024-03-15T12:00:00Z')
   beforeEach(async () => {
     await db.partite.clear()
     await db.meta.clear()
@@ -52,14 +53,14 @@ describe('sincronizzaChessCom', () => {
       [A('2024/03')]: { games: [partitaApi()] },
     })
     const progressi: number[] = []
-    const r = await sincronizzaChessCom({ username: 'PaoloXem', mesi: null, fetcher, onProgresso: (p) => progressi.push(p.fatti) })
+    const r = await sincronizzaChessCom({ username: 'PaoloXem', mesi: null, fetcher, ora: MARZO, onProgresso: (p) => progressi.push(p.fatti) })
     expect(r).toEqual({ nuove: 2, archivi: 2, saltate: 1 })
     expect(progressi).toEqual([0, 1, 2])
     expect(await db.partite.count()).toBe(2)
     expect((await leggiStatoSync('paoloxem'))?.ultimoArchivio).toBe('2024/03')
 
     // seconda volta: rilegge solo marzo, nessuna partita nuova
-    const r2 = await sincronizzaChessCom({ username: 'paoloxem', fetcher })
+    const r2 = await sincronizzaChessCom({ username: 'paoloxem', fetcher, ora: MARZO })
     expect(r2.nuove).toBe(0)
     expect(r2.archivi).toBe(1)
   })
@@ -74,6 +75,22 @@ describe('sincronizzaChessCom', () => {
     await db.meta.clear()
     await sincronizzaChessCom({ username: 'paoloxem', mesi: null, fetcher })
     expect((await db.partite.get('https://www.chess.com/game/live/987654321'))?.analizzata).toBe(1)
+  })
+
+  it('chiede anche il mese in corso se manca dall’elenco', async () => {
+    const fetcher = finto({
+      'https://api.chess.com/pub/player/paoloxem/games/archives': { archives: [A('2024/02')] },
+      [A('2024/02')]: { games: [] },
+      [A('2024/03')]: { games: [partitaApi()] },
+    })
+    const r = await sincronizzaChessCom({ username: 'paoloxem', mesi: null, fetcher, ora: MARZO })
+    expect(r.nuove).toBe(1)
+    expect((await leggiStatoSync('paoloxem'))?.ultimoArchivio).toBe('2024/03')
+    // se il mese in corso non esiste ancora (404) non è un errore
+    await db.meta.clear()
+    const vuoto = finto({ 'https://api.chess.com/pub/player/paoloxem/games/archives': { archives: [A('2024/02')] }, [A('2024/02')]: { games: [] } })
+    expect((await sincronizzaChessCom({ username: 'paoloxem', mesi: null, fetcher: vuoto, ora: MARZO })).nuove).toBe(0)
+    expect((await leggiStatoSync('paoloxem'))?.ultimoArchivio).toBe('2024/02')
   })
 
   it('errori comprensibili', async () => {

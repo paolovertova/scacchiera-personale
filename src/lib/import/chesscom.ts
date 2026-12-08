@@ -82,7 +82,7 @@ export async function leggiStatoSync(username: string): Promise<StatoSync | unde
 type Fetch = typeof fetch
 const attendi = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-async function scaricaJson<T>(url: string, fetcher: Fetch, tentativi = 3): Promise<T> {
+async function scaricaJson<T>(url: string, fetcher: Fetch, tentativi = 3, mancante?: T): Promise<T> {
   let risposta: Response
   try {
     risposta = await fetcher(url)
@@ -92,8 +92,9 @@ async function scaricaJson<T>(url: string, fetcher: Fetch, tentativi = 3): Promi
   // Troppe richieste: Chess.com chiede di aspettare un attimo
   if (risposta.status === 429 && tentativi > 0) {
     await attendi(1500)
-    return scaricaJson(url, fetcher, tentativi - 1)
+    return scaricaJson(url, fetcher, tentativi - 1, mancante)
   }
+  if (risposta.status === 404 && mancante !== undefined) return mancante
   if (risposta.status === 404) throw new ErroreImport('Utente non trovato su Chess.com. Controlla lo username nelle impostazioni.')
   if (!risposta.ok) throw new ErroreImport(`Chess.com ha risposto con un errore (${risposta.status}). Riprova più tardi.`)
   return (await risposta.json()) as T
@@ -114,7 +115,8 @@ export async function sincronizzaChessCom({
   username,
   mesi = 3,
   onProgresso,
-  fetcher = (u) => fetch(u),
+  // no-cache: Safari altrimenti può ridare l'elenco o il mese salvati in memoria, senza le partite nuove
+  fetcher = (u) => fetch(u, { cache: 'no-cache' }),
   ora = new Date(),
 }: {
   username: string
@@ -128,13 +130,18 @@ export async function sincronizzaChessCom({
   const { archives } = await scaricaJson<{ archives: string[] }>(`${API}/${encodeURIComponent(utente)}/games/archives`, fetcher)
   const stato = await leggiStatoSync(utente)
   const daScaricare = archiviDaScaricare(archives ?? [], stato?.ultimoArchivio, mesi, ora)
+  // Il mese in corso a volte manca ancora dall'elenco di Chess.com: lo chiediamo comunque
+  const meseCorrente = `${ora.getUTCFullYear()}/${String(ora.getUTCMonth() + 1).padStart(2, '0')}`
+  const urlCorrente = `${API}/${encodeURIComponent(utente)}/games/${meseCorrente}`
+  const extra = (archives ?? []).length > 0 && !daScaricare.some((a) => meseArchivio(a) === meseCorrente)
+  if (extra) daScaricare.push(urlCorrente)
 
   let nuove = 0
   let saltate = 0
   onProgresso?.({ fatti: 0, totali: daScaricare.length, nuove })
   for (let i = 0; i < daScaricare.length; i++) {
     const url = daScaricare[i]
-    const { games } = await scaricaJson<{ games: PartitaChessCom[] }>(url, fetcher)
+    const { games } = await scaricaJson<{ games: PartitaChessCom[] }>(url, fetcher, 3, extra && url === urlCorrente ? { games: [] } : undefined)
     const adesso = Date.now()
     const partite: Partita[] = []
     for (const g of games ?? []) {
@@ -143,11 +150,13 @@ export async function sincronizzaChessCom({
       else saltate++
     }
     nuove += await salvaNuove(partite)
-    await db.meta.put({ chiave: chiaveSync(utente), valore: { ultimoArchivio: meseArchivio(url), ultimaSync: Date.now() } satisfies StatoSync })
+    if (games?.length || !(extra && url === urlCorrente))
+      await db.meta.put({ chiave: chiaveSync(utente), valore: { ultimoArchivio: meseArchivio(url), ultimaSync: Date.now() } satisfies StatoSync })
     onProgresso?.({ fatti: i + 1, totali: daScaricare.length, nuove, mese: meseArchivio(url) })
   }
-  if (daScaricare.length === 0) {
-    await db.meta.put({ chiave: chiaveSync(utente), valore: { ...stato, ultimaSync: Date.now() } })
+  if (daScaricare.length === 0 || extra) {
+    const attuale = (await leggiStatoSync(utente)) ?? stato
+    await db.meta.put({ chiave: chiaveSync(utente), valore: { ...attuale, ultimaSync: Date.now() } })
   }
   return { nuove, archivi: daScaricare.length, saltate }
 }
