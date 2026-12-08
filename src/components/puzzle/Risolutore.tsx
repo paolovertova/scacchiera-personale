@@ -18,6 +18,8 @@ import { indizio } from '../../lib/assistente/conoscenza'
 import { percheSbagliata } from '../../lib/puzzle/perche'
 import { useAssistente, useContestoAssistente } from '../../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
+import { StrumentiDisegno } from '../board/StrumentiDisegno'
+import type { Forma, Pennello } from '../../lib/chess/disegno'
 import { Bottone } from '../ui/Bottone'
 import { Card } from '../ui/Card'
 import { percorsoPartita } from '../partite/RigaPartita'
@@ -57,6 +59,11 @@ export function Risolutore({
   const [ultima, setUltima] = useState<[string, string] | undefined>(iniziale)
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
   const [perche, setPerche] = useState<string | null>(null)
+  // Frecce disegnate per ragionare sulla posizione: si cancellano a ogni mossa, come su Lichess
+  const [forme, setForme] = useState<Forma[]>([])
+  const [disegno, setDisegno] = useState(false)
+  const [pennello, setPennello] = useState<Pennello>('green')
+  useEffect(() => setForme([]), [fen])
   // sul telefono porto in vista l'esito (giusto, sbagliato, risolto) se è sotto la barra
   const esitoRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -260,6 +267,10 @@ export function Risolutore({
           onMossa={muovi}
           ultimaMossa={ultima}
           evidenzia={evidenzia}
+          forme={forme}
+          onForme={setForme}
+          disegno={disegno}
+          pennello={pennello}
           etichetta={consegna}
         />
         {/* Esito e pulsanti subito sotto la scacchiera: sul telefono devono vedersi senza scorrere */}
@@ -309,6 +320,7 @@ export function Risolutore({
             )}
           </div>
         </div>
+        <StrumentiDisegno attivo={disegno} onAttiva={setDisegno} pennello={pennello} onPennello={setPennello} onCancella={() => setForme([])} numeroForme={forme.length} />
       </div>
       <Card className="grid gap-4 p-4">
         <div>
