@@ -13,6 +13,7 @@ import { StatoVuoto } from '../components/ui/StatoVuoto'
 import { db } from '../db/db'
 import { leggiStatoSync } from '../lib/import/chesscom'
 import { filtraPartite, FILTRI_VUOTI, riepilogo, type Filtri } from '../lib/partite/filtri'
+import type { StatoSync } from '../lib/import/chesscom'
 import { tempoFa } from '../lib/partite/formato'
 import { useImpostazioni } from '../store/impostazioni'
 import { useSincronizzazione } from '../store/sincronizzazione'
@@ -97,6 +98,7 @@ export default function Partite() {
       />
 
       <AvvisiSync />
+      {username && statoSync && <ControlloChessCom stato={statoSync} errore={sync.erroreAutomatico} />}
       <AvanzamentoAnalisi />
 
       {!username ? (
@@ -235,6 +237,19 @@ function AvvisiSync() {
 }
 
 /** Prima volta: si sceglie quanto storico scaricare. */
+/** Una riga per capire se le partite arrivano: quando ho controllato e l'ultima partita che Chess.com mi ha dato. */
+function ControlloChessCom({ stato, errore }: { stato: StatoSync; errore: string | null }) {
+  const ora = (ms: number) =>
+    new Date(ms).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return (
+    <p className="mb-4 text-xs text-mut">
+      {errore ? <span className="text-blun">Controllo automatico non riuscito: {errore} </span> : null}
+      {stato.ultimaSync ? `Controllato su Chess.com: ${ora(stato.ultimaSync)}.` : ''}
+      {stato.ultimaPartita ? ` Ultima partita che Chess.com mi ha dato: ${ora(stato.ultimaPartita)}.` : ''}
+    </p>
+  )
+}
+
 function PrimaSincronizzazione({ username, onAvvia }: { username: string; onAvvia: (mesi: number | null) => void }) {
   const [periodo, setPeriodo] = useState<'3' | '12' | 'tutto'>('3')
   return (

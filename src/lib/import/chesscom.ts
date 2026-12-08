@@ -71,6 +71,8 @@ export function archiviDaScaricare(archivi: string[], ultimo: string | undefined
 export interface StatoSync {
   ultimoArchivio?: string
   ultimaSync?: number
+  /** La partita più recente che Chess.com ha restituito (ms): serve a capire se Chess.com è in ritardo. */
+  ultimaPartita?: number
 }
 
 export const chiaveSync = (username: string) => `sync:chesscom:${username.toLowerCase()}`
@@ -138,6 +140,7 @@ export async function sincronizzaChessCom({
 
   let nuove = 0
   let saltate = 0
+  let ultimaPartita = stato?.ultimaPartita ?? 0
   onProgresso?.({ fatti: 0, totali: daScaricare.length, nuove })
   for (let i = 0; i < daScaricare.length; i++) {
     const url = daScaricare[i]
@@ -145,18 +148,19 @@ export async function sincronizzaChessCom({
     const adesso = Date.now()
     const partite: Partita[] = []
     for (const g of games ?? []) {
+      if (g.end_time) ultimaPartita = Math.max(ultimaPartita, g.end_time * 1000)
       const p = partitaDaChessCom(g, utente, adesso)
       if (p) partite.push(p)
       else saltate++
     }
     nuove += await salvaNuove(partite)
     if (games?.length || !(extra && url === urlCorrente))
-      await db.meta.put({ chiave: chiaveSync(utente), valore: { ultimoArchivio: meseArchivio(url), ultimaSync: Date.now() } satisfies StatoSync })
+      await db.meta.put({ chiave: chiaveSync(utente), valore: { ultimoArchivio: meseArchivio(url), ultimaSync: Date.now(), ultimaPartita: ultimaPartita || undefined } satisfies StatoSync })
     onProgresso?.({ fatti: i + 1, totali: daScaricare.length, nuove, mese: meseArchivio(url) })
   }
   if (daScaricare.length === 0 || extra) {
     const attuale = (await leggiStatoSync(utente)) ?? stato
-    await db.meta.put({ chiave: chiaveSync(utente), valore: { ...attuale, ultimaSync: Date.now() } })
+    await db.meta.put({ chiave: chiaveSync(utente), valore: { ...attuale, ultimaSync: Date.now(), ultimaPartita: ultimaPartita || undefined } })
   }
   return { nuove, archivi: daScaricare.length, saltate }
 }
