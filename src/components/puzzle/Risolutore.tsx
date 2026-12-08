@@ -16,6 +16,7 @@ import { NOMI_TEMI, type Tema } from '../../lib/spiegazioni/spiega'
 import { lineaLeggibile } from '../revisione/PannelloMossa'
 import { indizio } from '../../lib/assistente/conoscenza'
 import { percheSbagliata } from '../../lib/puzzle/perche'
+import { aggiungiPunti, calcolaPunti, spiegaSoluzione, type Punteggio } from '../../lib/puzzle/punti'
 import { giocaUci } from '../../lib/spiegazioni/geometria'
 import { useAssistente, useContestoAssistente } from '../../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
@@ -44,7 +45,10 @@ export function Risolutore({
   onProssimo,
   testoProssimo = 'Prossimo',
   ultimaIniziale,
+  serie = 0,
 }: {
+  /** Puzzle di fila risolti al primo colpo prima di questo (per il bonus dei punti). */
+  serie?: number
   puzzle: Puzzle
   onFinito: (e: EsitoPuzzle) => void
   onProssimo: () => void
@@ -60,6 +64,7 @@ export function Risolutore({
   const [ultima, setUltima] = useState<[string, string] | undefined>(iniziale)
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
   const [perche, setPerche] = useState<string | null>(null)
+  const [punteggio, setPunteggio] = useState<Punteggio | null>(null)
   // La confutazione della mossa sbagliata: la mia mossa e le risposte migliori di Stockfish, da far vedere sulla scacchiera
   const [confutazione, setConfutazione] = useState<{ fenPrima: string; mosse: string[]; san: string[] } | null>(null)
   const [mostrata, setMostrata] = useState(-1) // ultima mossa della confutazione già giocata sulla scacchiera
@@ -123,12 +128,17 @@ export function Risolutore({
     setPerche(null)
     setConfutazione(null)
     setFrecciaPerche(undefined)
+    setPunteggio(null)
   }, [puzzle.id, puzzle.fen])
 
   function chiudi(s: Stato) {
     setStato(s)
     if (finito.current) return
     finito.current = true
+    const e = esito.current
+    const p = calcolaPunti({ mieMosse: Math.ceil(puzzle.soluzione.length / 2), errori: e.errori, aiuti: e.aiuti, soluzioneVista: e.soluzioneVista, serie })
+    setPunteggio(p)
+    void aggiungiPunti(p.punti, !e.errori && !e.aiuti && !e.soluzioneVista)
     onFinito({ ...esito.current })
   }
 
@@ -318,6 +328,7 @@ export function Risolutore({
       : puzzle.classe === 'miss'
         ? `L’avversario ha sbagliato: approfittane col ${nomeColore}`
         : `Tocca al ${nomeColore}: trova la mossa migliore`
+  const spiegazione = fine ? spiegaSoluzione(puzzle.fen, puzzle.soluzione) : []
   const giocata = puzzle.mossaGiocata ? sanDaUci(puzzle.fen, puzzle.mossaGiocata) : null
   const mieMosse = Math.ceil(puzzle.soluzione.length / 2)
 
@@ -384,6 +395,22 @@ export function Risolutore({
             </p>
           )}
           {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
+          {fine && spiegazione.length > 0 && (
+            <div className="text-sm">
+              <p className="font-semibold">{stato === 'alternativa' ? 'La soluzione prevista, e perché funziona:' : 'Perché funziona:'}</p>
+              <ul className="mt-1 grid gap-0.5">
+                {spiegazione.map((r) => (
+                  <li key={r}>• {r}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {punteggio && (
+            <div className={clsx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2', punteggio.punti ? 'bg-best/15' : 'bg-s2')}>
+              <span className={clsx('font-titolo text-2xl font-extrabold tabular-nums', punteggio.punti ? 'text-best' : 'text-mut')}>+{punteggio.punti} punti</span>
+              <span className="text-[13px] text-mut">{punteggio.voci.join(' · ')}</span>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {stato === 'perche' ? (

@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, CalendarCheck, Dumbbell, Play, Puzzle as IconaPuzzle, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { Punti } from '../components/puzzle/Punti'
 import { Risolutore, type EsitoPuzzle } from '../components/puzzle/Risolutore'
 import { Bottone, classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
@@ -80,6 +81,9 @@ export default function Puzzle() {
     return (
       <>
         <IntestazionePagina titolo="Puzzle" sottotitolo="Esercizi creati dai tuoi errori, con ripasso a intervalli." />
+        <div className="mb-4">
+          <Punti />
+        </div>
         <StatoVuoto
           titolo={preparo ? 'Preparo i puzzle…' : 'Ancora nessun puzzle'}
           testo="Analizza le tue partite: ogni errore, errore grave e occasione persa diventa un puzzle da risolvere. Serve sapere con che colore giocavi."
@@ -100,6 +104,9 @@ export default function Puzzle() {
   return (
     <>
       <IntestazionePagina titolo="Puzzle" sottotitolo="Esercizi creati dai tuoi errori, con ripasso a intervalli." />
+      <div className="mb-4">
+        <Punti />
+      </div>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Card className="grid content-start gap-4">
           <div className="flex items-center gap-3">
@@ -225,6 +232,9 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
           <p className="text-sm text-mut">
             {risolti === sessione.esiti.length ? 'Sessione perfetta!' : 'I puzzle sbagliati torneranno domani: è così che si impara.'}
           </p>
+          <div className="w-full text-left">
+            <Punti />
+          </div>
           <Bottone variante="primario" onClick={() => setSessione(null)}>
             Torna ai puzzle
           </Bottone>
@@ -233,6 +243,9 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
     )
   }
 
+  // puzzle di fila risolti al primo colpo in questa sessione (per il bonus)
+  let serieAttuale = 0
+  for (let i = sessione.esiti.length - 1; i >= 0 && sessione.esiti[i].risolto; i--) serieAttuale++
   const totale = new Set(sessione.elenco.map((p) => p.id)).size
   const numero = Math.min(sessione.pos + 1, sessione.elenco.length)
   return (
@@ -241,6 +254,7 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
         <Bottone piccolo variante="trasparente" onClick={() => setSessione(null)}>
           <ArrowLeft aria-hidden="true" /> Esci
         </Bottone>
+        <Punti compatto />
         <p className="text-sm font-medium text-mut" aria-live="polite">
           {sessione.titolo} · {sessione.ripasso.has(corrente.id) && sessione.elenco.indexOf(corrente) !== sessione.pos ? 'di nuovo' : `${numero} di ${totale}`}
         </p>
@@ -251,6 +265,7 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
       <Risolutore
         key={`${corrente.id}:${sessione.pos}`}
         puzzle={corrente}
+        serie={serieAttuale}
         onFinito={finito}
         onProssimo={prossimo}
         testoProssimo={sessione.pos + 1 >= sessione.elenco.length && !(ultimo && !ultimo.risolto && !sessione.ripasso.has(corrente.id)) ? 'Fine' : 'Prossimo'}
