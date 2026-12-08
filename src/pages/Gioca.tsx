@@ -48,21 +48,41 @@ export default function Gioca() {
     }
   }, [fenParametro])
   const [partita, setPartita] = useState<Impostazione | null>(null)
+  const coloreParametro = params.get('colore')
+  const daPuzzle = params.get('da') === 'puzzle'
 
   return partita ? (
     <PartitaControMotore key={`${partita.fen}${partita.colore}${partita.livello}`} imp={partita} onNuova={() => setPartita(null)} />
   ) : (
-    <Preparazione fen={fenIniziale} daPosizione={!!fenParametro} onInizia={setPartita} />
+    <Preparazione fen={fenIniziale} daPosizione={!!fenParametro} daPuzzle={daPuzzle} coloreIniziale={coloreParametro === 'w' || coloreParametro === 'b' ? coloreParametro : undefined} onInizia={setPartita} />
   )
 }
 
-function Preparazione({ fen, daPosizione, onInizia }: { fen: string; daPosizione: boolean; onInizia: (i: Impostazione) => void }) {
+function Preparazione({
+  fen,
+  daPosizione,
+  daPuzzle,
+  coloreIniziale,
+  onInizia,
+}: {
+  fen: string
+  daPosizione: boolean
+  daPuzzle?: boolean
+  coloreIniziale?: 'w' | 'b'
+  onInizia: (i: Impostazione) => void
+}) {
   const [livello, setLivello] = useState<Livello>('medio')
   const turno = fen.split(' ')[1] as 'w' | 'b'
-  const [colore, setColore] = useState<'w' | 'b' | 'caso'>(daPosizione ? turno : 'w')
+  const [colore, setColore] = useState<'w' | 'b' | 'caso'>(coloreIniziale ?? (daPosizione ? turno : 'w'))
   return (
     <>
-      <IntestazionePagina titolo="Gioca contro Stockfish" sottotitolo={daPosizione ? 'Continua la partita dalla posizione della variante.' : 'Una partita di allenamento: poi potrai rivederla.'} />
+      <IntestazionePagina titolo="Gioca contro Stockfish" sottotitolo={
+          daPuzzle
+            ? 'Continua dalla fine del puzzle: porta a casa il vantaggio. La sessione di puzzle ti aspetta nella pagina Puzzle.'
+            : daPosizione
+              ? 'Continua la partita dalla posizione della variante.'
+              : 'Una partita di allenamento: poi potrai rivederla.'
+        } />
       <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="mx-auto w-full max-w-[520px]">
           <Scacchiera fen={fen} orientamento={colore === 'b' ? 'black' : 'white'} etichetta="Posizione di partenza" />

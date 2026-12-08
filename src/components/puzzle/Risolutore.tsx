@@ -1,9 +1,9 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CheckCircle2, ChevronRight, Eye, Lightbulb, Play, RotateCcw, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Eye, Lightbulb, Play, RotateCcw, Swords, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { db, type Puzzle } from '../../db/db'
 import { motoreInterattivo } from '../../hooks/useMotoreLive'
 import { daValutazione } from '../../lib/analisi/analizza'
@@ -46,7 +46,10 @@ export function Risolutore({
   testoProssimo = 'Prossimo',
   ultimaIniziale,
   serie = 0,
+  onGioca,
 }: {
+  /** Prima di andare a giocare contro Stockfish (es. la sessione passa al puzzle successivo). */
+  onGioca?: () => void
   /** Puzzle di fila risolti al primo colpo prima di questo (per il bonus dei punti). */
   serie?: number
   puzzle: Puzzle
@@ -65,6 +68,8 @@ export function Risolutore({
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
   const [perche, setPerche] = useState<string | null>(null)
   const [punteggio, setPunteggio] = useState<Punteggio | null>(null)
+  const [tentata, setTentata] = useState<string | null>(null) // l'ultima mossa sbagliata, per confrontarla con la migliore
+  const vai = useNavigate()
   // La confutazione della mossa sbagliata: la mia mossa e le risposte migliori di Stockfish, da far vedere sulla scacchiera
   const [confutazione, setConfutazione] = useState<{ fenPrima: string; mosse: string[]; san: string[] } | null>(null)
   const [mostrata, setMostrata] = useState(-1) // ultima mossa della confutazione già giocata sulla scacchiera
@@ -129,6 +134,7 @@ export function Risolutore({
     setConfutazione(null)
     setFrecciaPerche(undefined)
     setPunteggio(null)
+    setTentata(null)
   }, [puzzle.id, puzzle.fen])
 
   function chiudi(s: Stato) {
@@ -216,6 +222,7 @@ export function Risolutore({
     // al secondo errore Franci dà un indizio, senza svelare la mossa
     if (esito.current.errori === 2 && puzzle.soluzione[passo]) useAssistente.getState().dici(`Non mollare! ${indizio(fenPrima, puzzle.soluzione[passo])}`)
     setEvidenzia({ [m.to]: 'err' })
+    setTentata(sanItaliano(m.san))
     setPerche(percheSbagliata(fenPrima, uci, passo === 0 ? puzzle.attesa : undefined, puzzle.soluzione.slice(passo), dopo))
     // la mia mossa e fino a 4 semimosse della risposta migliore (avversario, io, avversario, io)
     if (dopo?.linea.length) {
@@ -366,6 +373,12 @@ export function Risolutore({
               {perche}
             </p>
           )}
+          {stato === 'mostrata' && perche && tentata && (
+            <p className="text-sm">
+              <span className="font-semibold">La tua {tentata} non andava: </span>
+              {perche.charAt(0).toLowerCase() + perche.slice(1)}
+            </p>
+          )}
           {stato === 'perche' && confutazione && (
             <ol className="flex flex-wrap gap-1.5 text-sm" aria-label="La mossa e la risposta dell'avversario">
               {confutazione.san.map((x, i) => (
@@ -397,7 +410,9 @@ export function Risolutore({
           {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
           {fine && spiegazione.length > 0 && (
             <div className="text-sm">
-              <p className="font-semibold">{stato === 'alternativa' ? 'La soluzione prevista, e perché funziona:' : 'Perché funziona:'}</p>
+              <p className="font-semibold">
+                {stato === 'alternativa' ? 'La soluzione prevista, e perché funziona:' : stato === 'mostrata' ? 'La mossa migliore, e perché è la migliore:' : 'Perché funziona:'}
+              </p>
               <ul className="mt-1 grid gap-0.5">
                 {spiegazione.map((r) => (
                   <li key={r}>• {r}</li>
@@ -433,13 +448,24 @@ export function Risolutore({
                   <Lightbulb aria-hidden="true" /> Suggerimento
                 </Bottone>
                 <Bottone piccolo variante="trasparente" onClick={mostraSoluzione} disabled={stato === 'verifico' || stato === 'risponde'}>
-                  <Eye aria-hidden="true" /> Mostra soluzione
+                  <Eye aria-hidden="true" /> {stato === 'sbagliata' ? 'Qual è la migliore e perché' : 'Mostra soluzione'}
                 </Bottone>
               </>
             ) : (
-              <Bottone variante="primario" onClick={onProssimo}>
-                {testoProssimo} <ChevronRight aria-hidden="true" />
-              </Bottone>
+              <>
+                <Bottone variante="primario" onClick={onProssimo}>
+                  {testoProssimo} <ChevronRight aria-hidden="true" />
+                </Bottone>
+                <Bottone
+                  onClick={() => {
+                    const fenFinale = fen
+                    onGioca?.()
+                    vai(`/gioca?fen=${encodeURIComponent(fenFinale)}&colore=${colore}&da=puzzle`)
+                  }}
+                >
+                  <Swords aria-hidden="true" /> Continua contro Stockfish
+                </Bottone>
+              </>
             )}
           </div>
         </div>

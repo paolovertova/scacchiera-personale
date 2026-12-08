@@ -29,11 +29,18 @@ type FiltroFase = 'tutte' | Fase
 
 const mescola = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x)
 
+/** La sessione resta in memoria se vai a giocare contro Stockfish e poi torni ai puzzle. */
+let sessioneSalvata: Sessione | null = null
+
 /** Puzzle creati dai miei errori: sessione del giorno (ripetizione spaziata) e allenamento libero con filtri. */
 export default function Puzzle() {
   const perSessione = useImpostazioni((s) => s.puzzlePerSessione)
   const tutti = useLiveQuery(() => db.puzzle.toArray(), [])
-  const [sessione, setSessione] = useState<Sessione | null>(null)
+  const [sessione, impostaSessione] = useState<Sessione | null>(() => sessioneSalvata)
+  const setSessione = (s: Sessione | null) => {
+    sessioneSalvata = s
+    impostaSessione(s)
+  }
   const [preparo, setPreparo] = useState(true)
   const [params, setParams] = useSearchParams()
   // Dalle statistiche: /puzzle?tema=forchetta preseleziona il tema
@@ -268,6 +275,7 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
         serie={serieAttuale}
         onFinito={finito}
         onProssimo={prossimo}
+        onGioca={prossimo}
         testoProssimo={sessione.pos + 1 >= sessione.elenco.length && !(ultimo && !ultimo.risolto && !sessione.ripasso.has(corrente.id)) ? 'Fine' : 'Prossimo'}
       />
       {ultimo && ultimo.giorni > 0 && <p className="mt-3 text-center text-[13px] text-mut">Questo puzzle tornerà {descriviIntervallo(ultimo.giorni)}.</p>}
