@@ -98,7 +98,7 @@ export default function Partite() {
       />
 
       <AvvisiSync />
-      {username && statoSync && <ControlloChessCom stato={statoSync} errore={sync.erroreAutomatico} />}
+      <ControlloChessCom username={username} stato={statoSync} errore={sync.erroreAutomatico} />
       <AvanzamentoAnalisi />
 
       {!username ? (
@@ -237,15 +237,20 @@ function AvvisiSync() {
 }
 
 /** Prima volta: si sceglie quanto storico scaricare. */
-/** Una riga per capire se le partite arrivano: quando ho controllato e l'ultima partita che Chess.com mi ha dato. */
-function ControlloChessCom({ stato, errore }: { stato: StatoSync; errore: string | null }) {
-  const ora = (ms: number) =>
-    new Date(ms).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const quando = (ms: number) =>
+  new Date(ms).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Una riga per capire se le partite arrivano: username, ultimo controllo, ultima partita data da Chess.com, versione dell'app. */
+function ControlloChessCom({ username, stato, errore }: { username: string; stato: StatoSync | null; errore: string | null }) {
+  const versione = import.meta.env.VITE_VERSIONE as string | undefined
   return (
     <p className="mb-4 text-xs text-mut">
       {errore ? <span className="text-blun">Controllo automatico non riuscito: {errore} </span> : null}
-      {stato.ultimaSync ? `Controllato su Chess.com: ${ora(stato.ultimaSync)}.` : ''}
-      {stato.ultimaPartita ? ` Ultima partita che Chess.com mi ha dato: ${ora(stato.ultimaPartita)}.` : ''}
+      {!username
+        ? 'Username di Chess.com non inserito su questo dispositivo. '
+        : `Chess.com «${username}»: ${stato?.ultimaSync ? `controllato ${quando(stato.ultimaSync)}.` : 'mai controllato su questo dispositivo.'} `}
+      {stato?.ultimaPartita ? `Ultima partita che Chess.com mi ha dato: ${quando(stato.ultimaPartita)}. ` : ''}
+      {versione ? `Versione dell'app: ${quando(Date.parse(versione))}.` : ''}
     </p>
   )
 }

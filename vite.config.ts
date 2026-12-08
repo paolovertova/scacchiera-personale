@@ -9,6 +9,8 @@ const base = process.env.BASE_PATH ?? '/'
 
 export default defineConfig({
   base,
+  // data di pubblicazione, per vedere nell'app quale versione è caricata
+  define: { 'import.meta.env.VITE_VERSIONE': JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     tailwindcss(),
