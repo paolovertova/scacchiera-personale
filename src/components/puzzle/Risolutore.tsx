@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 import clsx from 'clsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CheckCircle2, ChevronRight, Eye, Lightbulb, XCircle } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Eye, Lightbulb, Play, RotateCcw, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { db, type Puzzle } from '../../db/db'
@@ -16,6 +16,7 @@ import { NOMI_TEMI, type Tema } from '../../lib/spiegazioni/spiega'
 import { lineaLeggibile } from '../revisione/PannelloMossa'
 import { indizio } from '../../lib/assistente/conoscenza'
 import { percheSbagliata } from '../../lib/puzzle/perche'
+import { giocaUci } from '../../lib/spiegazioni/geometria'
 import { useAssistente, useContestoAssistente } from '../../store/assistente'
 import { Scacchiera, type PezzoPromozione } from '../board/Scacchiera'
 import { StrumentiDisegno } from '../board/StrumentiDisegno'
@@ -30,7 +31,7 @@ export interface EsitoPuzzle {
   soluzioneVista: boolean
 }
 
-type Stato = 'gioca' | 'risponde' | 'verifico' | 'sbagliata' | 'risolto' | 'alternativa' | 'mostrata'
+type Stato = 'gioca' | 'risponde' | 'verifico' | 'sbagliata' | 'perche' | 'risolto' | 'alternativa' | 'mostrata'
 
 /**
  * Risoluzione di un puzzle: la mossa giusta fa rispondere l'avversario, quella sbagliata
@@ -59,6 +60,10 @@ export function Risolutore({
   const [ultima, setUltima] = useState<[string, string] | undefined>(iniziale)
   const [evidenzia, setEvidenzia] = useState<Record<string, string> | undefined>()
   const [perche, setPerche] = useState<string | null>(null)
+  // La confutazione della mossa sbagliata: la mia mossa e le risposte migliori di Stockfish, da far vedere sulla scacchiera
+  const [confutazione, setConfutazione] = useState<{ fenPrima: string; mosse: string[]; san: string[] } | null>(null)
+  const [mostrata, setMostrata] = useState(-1) // ultima mossa della confutazione già giocata sulla scacchiera
+  const [frecciaPerche, setFrecciaPerche] = useState<Forma[] | undefined>()
   // Frecce disegnate per ragionare sulla posizione: si cancellano a ogni mossa, come su Lichess
   const [forme, setForme] = useState<Forma[]>([])
   const [disegno, setDisegno] = useState(false)
@@ -116,6 +121,8 @@ export function Risolutore({
     esito.current = { errori: 0, aiuti: 0, soluzioneVista: false }
     finito.current = false
     setPerche(null)
+    setConfutazione(null)
+    setFrecciaPerche(undefined)
   }, [puzzle.id, puzzle.fen])
 
   function chiudi(s: Stato) {
@@ -160,6 +167,8 @@ export function Risolutore({
     const uci = m.from + m.to + (m.promotion ?? '')
     const fenPrima = fenPasso.current
     setPerche(null)
+    setConfutazione(null)
+    setFrecciaPerche(undefined)
     setFen(c.fen())
     setUltima([m.from, m.to])
     const giusta = uci === puzzle.soluzione[passo] || eMatto(c.fen())
@@ -198,6 +207,19 @@ export function Risolutore({
     if (esito.current.errori === 2 && puzzle.soluzione[passo]) useAssistente.getState().dici(`Non mollare! ${indizio(fenPrima, puzzle.soluzione[passo])}`)
     setEvidenzia({ [m.to]: 'err' })
     setPerche(percheSbagliata(fenPrima, uci, passo === 0 ? puzzle.attesa : undefined, puzzle.soluzione.slice(passo), dopo))
+    // la mia mossa e fino a 4 semimosse della risposta migliore (avversario, io, avversario, io)
+    if (dopo?.linea.length) {
+      const prova = new Chess(fenPrima)
+      const mosse: string[] = []
+      const san: string[] = []
+      for (const u of [uci, ...dopo.linea.slice(0, 4)]) {
+        const x = giocaUci(prova, u)
+        if (!x) break
+        mosse.push(u)
+        san.push(sanItaliano(x.san))
+      }
+      if (mosse.length > 1) setConfutazione({ fenPrima, mosse, san })
+    }
     setStato('sbagliata')
     // il pezzo torna indietro: si può subito riprovare
     setTimeout(() => {
@@ -205,6 +227,48 @@ export function Risolutore({
       setFen(fenPrima)
       setUltima(passo === 0 ? iniziale() : undefined)
     }, 650)
+  }
+
+  /** Gioca sulla scacchiera la mossa sbagliata e la risposta dell'avversario, con frecce rosse, poi si ferma. */
+  function faiVedere() {
+    if (!confutazione) return
+    const v = ++versione.current
+    const c = new Chess(confutazione.fenPrima)
+    setStato('perche')
+    setFen(confutazione.fenPrima)
+    setUltima(undefined)
+    setEvidenzia(undefined)
+    setMostrata(-1)
+    confutazione.mosse.forEach((u, i) => {
+      const quando = 400 + i * 1500
+      // prima la freccia (rossa per l'avversario, gialla per me), poi la mossa
+      setTimeout(() => {
+        if (v !== versione.current) return
+        setFrecciaPerche([{ orig: u.slice(0, 2), dest: u.slice(2, 4), brush: i % 2 === 0 ? 'yellow' : 'red' }])
+      }, quando)
+      setTimeout(() => {
+        if (v !== versione.current) return
+        const m = giocaUci(c, u)
+        if (!m) return
+        suonoMossa(m.san)
+        setFen(c.fen())
+        setUltima([m.from, m.to])
+        setEvidenzia(i % 2 === 1 ? { [m.to]: 'err' } : undefined)
+        setFrecciaPerche(undefined)
+        setMostrata(i)
+      }, quando + 800)
+    })
+  }
+
+  /** Torna alla posizione del puzzle dopo la dimostrazione. */
+  function riprova() {
+    versione.current++
+    setFen(fenPasso.current)
+    setUltima(passo === 0 ? iniziale() : undefined)
+    setEvidenzia(undefined)
+    setFrecciaPerche(undefined)
+    setMostrata(-1)
+    setStato('sbagliata')
   }
 
   function suggerimento() {
@@ -263,10 +327,11 @@ export function Risolutore({
         <Scacchiera
           fen={fen}
           orientamento={colore === 'w' ? 'white' : 'black'}
-          mobile={fine || stato === 'risponde' || stato === 'verifico' ? 'nessuno' : colore === 'w' ? 'white' : 'black'}
+          mobile={fine || stato === 'risponde' || stato === 'verifico' || stato === 'perche' ? 'nessuno' : colore === 'w' ? 'white' : 'black'}
           onMossa={muovi}
           ultimaMossa={ultima}
           evidenzia={evidenzia}
+          frecceAuto={frecciaPerche}
           forme={forme}
           onForme={setForme}
           disegno={disegno}
@@ -284,11 +349,28 @@ export function Risolutore({
               <XCircle className="size-5" aria-hidden="true" /> Non è la mossa giusta: riprova.
             </p>
           )}
-          {stato === 'sbagliata' && perche && (
+          {(stato === 'sbagliata' || stato === 'perche') && perche && (
             <p className="text-sm">
               <span className="font-semibold">Perché: </span>
               {perche}
             </p>
+          )}
+          {stato === 'perche' && confutazione && (
+            <ol className="flex flex-wrap gap-1.5 text-sm" aria-label="La mossa e la risposta dell'avversario">
+              {confutazione.san.map((x, i) => (
+                <li
+                  key={i}
+                  className={clsx(
+                    'rounded-lg px-2 py-1 font-semibold transition-opacity',
+                    i % 2 === 0 ? 'bg-[#e68f00]/20' : 'bg-blun/20 text-blun',
+                    i > mostrata && 'opacity-35',
+                  )}
+                >
+                  {i === 0 ? 'Tu: ' : i === 1 ? 'Risposta: ' : ''}
+                  {x}
+                </li>
+              ))}
+            </ol>
           )}
           {stato === 'risolto' && (
             <p className="flex items-center gap-2 font-semibold text-best">
@@ -304,8 +386,22 @@ export function Risolutore({
           {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
 
           <div className="flex flex-wrap gap-2">
-            {!fine ? (
+            {stato === 'perche' ? (
               <>
+                <Bottone piccolo variante="primario" onClick={riprova}>
+                  <RotateCcw aria-hidden="true" /> Riprova il puzzle
+                </Bottone>
+                <Bottone piccolo onClick={faiVedere} disabled={!confutazione || mostrata < confutazione.mosse.length - 1}>
+                  <Play aria-hidden="true" /> Rivedi
+                </Bottone>
+              </>
+            ) : !fine ? (
+              <>
+                {stato === 'sbagliata' && confutazione && (
+                  <Bottone piccolo variante="primario" onClick={faiVedere}>
+                    <Play aria-hidden="true" /> Fammi vedere
+                  </Bottone>
+                )}
                 <Bottone piccolo onClick={suggerimento} disabled={stato !== 'gioca' && stato !== 'sbagliata'}>
                   <Lightbulb aria-hidden="true" /> Suggerimento
                 </Bottone>

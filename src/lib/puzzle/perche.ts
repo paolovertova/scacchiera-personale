@@ -9,7 +9,14 @@ import { spiegaMossa } from '../spiegazioni/spiega'
  * Perché la mossa provata nel puzzle non va: la risposta migliore dell'avversario
  * (trovata da Stockfish) e i temi tattici, senza svelare la soluzione.
  */
-export function percheSbagliata(
+/** Le mosse scritte all'inglese dentro le frasi (Rxd4, Qh5+) diventano italiane (Txd4, Dh5+). */
+export const mosseInItaliano = (testo: string) => testo.replace(/\b[KQRBN][a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?[+#]?/g, (m) => sanItaliano(m))
+
+export function percheSbagliata(...a: Parameters<typeof perche>): string {
+  return mosseInItaliano(perche(...a))
+}
+
+function perche(
   fenPrima: string,
   uci: string,
   attesa: { cp: number | null; mate: number | null } | undefined,
@@ -29,7 +36,9 @@ export function percheSbagliata(
       dopo: { cp: dopo.cp, mate: dopo.mate, linea: dopo.linea },
     })
     // Le frasi che parlano della mossa giusta la svelerebbero: tengo quelle sulla risposta dell'avversario
-    const frasi = s.frasi.filter((f) => !/si poteva|era meglio|potevi|la mossa giusta|invece/i.test(f))
+    const giusta = soluzione[0] ? giocaUci(new Chess(fenPrima), soluzione[0]) : null
+    const sanGiusta = giusta ? [giusta.san, sanItaliano(giusta.san)] : []
+    const frasi = s.frasi.filter((f) => !/si poteva|era meglio|potevi|la mossa giusta|invece|c[’']era/i.test(f) && !sanGiusta.some((x) => f.includes(x)))
     if (frasi.length) return frasi.slice(0, 2).join(' ')
     // Altrimenti racconto la risposta migliore dell'avversario
     const c = new Chess(fenPrima)
