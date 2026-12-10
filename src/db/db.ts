@@ -139,6 +139,20 @@ export class DatabaseScacchiera extends Dexie {
       meta: '&chiave',
     })
     this.version(2).stores({ eliminati: '&chiave, aggiornato' })
+    // Una volta sola: rimette la data di modifica ai dati che l'avevano persa (vedi l'hook «updating» qui sotto),
+    // così la sincronizzazione li invia invece di sovrascriverli con la copia vecchia del cloud
+    this.version(3)
+      .stores({})
+      .upgrade(async (tx) => {
+        const ora = Date.now()
+        for (const nome of TABELLE)
+          await tx
+            .table(nome)
+            .filter((o: { aggiornato?: number; chiave?: string }) => !o.aggiornato && !(nome === 'meta' && metaLocale(String(o.chiave))))
+            .modify((o: { aggiornato?: number }) => {
+              o.aggiornato = ora
+            })
+      })
 
     // Ogni modifica locale riceve un timestamp "aggiornato": serve a sapere cosa sincronizzare
     for (const nomeTabella of TABELLE) {
@@ -149,7 +163,9 @@ export class DatabaseScacchiera extends Dexie {
         obj.aggiornato = Date.now()
       })
       t.hook('updating', (mods, _pk, obj) => {
-        if (statoSincronizzazione.inCorso || locale(obj) || 'aggiornato' in (mods as object)) return undefined
+        // put() di un oggetto senza «aggiornato» lo toglie (mods.aggiornato = undefined): va rimesso,
+        // sennò la sincronizzazione crede vecchia la copia locale e la sovrascrive con quella del cloud
+        if (statoSincronizzazione.inCorso || locale(obj) || (mods as { aggiornato?: number }).aggiornato !== undefined) return undefined
         return { aggiornato: Date.now() }
       })
       t.hook('deleting', (pk) => {

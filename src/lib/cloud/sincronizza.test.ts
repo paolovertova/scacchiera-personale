@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, type TabellaSincronizzata } from '../../db/db'
+import { segnaPuzzle, leggiAttivita, giornoDi } from '../piano/attivita'
 import { sincronizza, type DocRemoto, type Remoto } from './sincronizza'
 
 /** Firestore finto: una mappa per tabella. */
@@ -75,5 +76,21 @@ describe('sincronizzazione', () => {
     await attendi()
     await sincronizza(r, 'u1')
     expect(r.dati.get('ripassiAperture/b:0')?.eliminato).toBe(true)
+  })
+
+  it('i progressi del piano segnati più volte nello stesso giorno restano e partono per il cloud', async () => {
+    const r = remotoInMemoria()
+    await segnaPuzzle()
+    await sincronizza(r, 'u1')
+    await attendi()
+    // il secondo salvataggio era quello che perdeva la data di modifica (uno sì e uno no)
+    await segnaPuzzle()
+    const chiave = `attivita:${giornoDi(Date.now())}`
+    expect((await db.meta.get(chiave))?.aggiornato).toBeGreaterThan(0)
+    await attendi()
+    await sincronizza(r, 'u1')
+    // la copia vecchia del cloud (1 puzzle) non deve sovrascrivere quella del telefono (2 puzzle)
+    expect((await leggiAttivita(giornoDi(Date.now()))).puzzle).toBe(2)
+    expect((r.dati.get(`meta/${chiave}`)?.dati as { valore?: { puzzle: number } } | undefined)?.valore?.puzzle).toBe(2)
   })
 })

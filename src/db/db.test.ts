@@ -45,3 +45,14 @@ describe('database', () => {
     expect(await db.puzzle.where('temi').equals('forchetta').count()).toBe(1)
   })
 })
+
+describe('data di modifica', () => {
+  it('resta anche quando lo stesso dato si salva più volte', async () => {
+    const d = new DatabaseScacchiera(`prova-aggiornato-${Math.random()}`)
+    for (let i = 0; i < 4; i++) {
+      await d.meta.put({ chiave: 'attivita:2026-12-10', valore: { puzzle: i } })
+      expect((await d.meta.get('attivita:2026-12-10'))?.aggiornato).toBeGreaterThan(0)
+    }
+    d.close()
+  })
+})
