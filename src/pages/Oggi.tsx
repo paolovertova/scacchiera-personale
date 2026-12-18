@@ -1,11 +1,10 @@
-import { ArrowRight, BookOpen, CalendarCheck, Download, Puzzle, Swords, Target, ThumbsUp, TriangleAlert } from 'lucide-react'
-import { Robot } from '../components/assistente/Robot'
+import { ArrowRight, BookOpen, CalendarCheck, Download, Puzzle, Swords, Target } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { db, type Analisi } from '../db/db'
 import { riepilogoSettimana } from '../lib/statistiche/calcola'
-import { calcolaResoconto, priorita, type Resoconto } from '../lib/statistiche/resoconto'
+import { calcolaResoconto, type Resoconto } from '../lib/statistiche/resoconto'
 import { RigaObiettivo } from '../components/piano/RigaObiettivo'
 import { giornoDi } from '../lib/piano/attivita'
 import { leggiPiano, pianoDellaSettimana, statoPiano } from '../lib/piano/settimana'
@@ -69,10 +68,8 @@ export default function Oggi() {
   return (
     <>
       <IntestazionePagina titolo={`${saluto}${nome ? `, ${nome}` : ''}`} sottotitolo="Ogni giorno un piccolo passo, partendo dai tuoi errori." />
-      {resoconto && priorita(resoconto).length > 0 && <CosaMigliorare righe={priorita(resoconto)} />}
       <PianoDiOggi />
       {settimana && (settimana.questa.partite > 0 || settimana.questa.puzzle > 0) && <Settimana dati={settimana} />}
-      {resoconto && resoconto.forti.length > 0 && <ResocontoFranci r={resoconto} />}
       {puzzle && (puzzle.totali > 0 || puzzle.apertureTotali > 0) && (
         <Card className="mb-4 grid gap-3">
           <div className="flex items-center gap-3">
@@ -218,37 +215,6 @@ function fraseResoconto(r: Resoconto, saluto: string) {
 }
 
 /** In cima a «Oggi»: le 3 cose da migliorare, ognuna con il pulsante per allenarti. */
-function CosaMigliorare({ righe }: { righe: ReturnType<typeof priorita> }) {
-  return (
-    <Card className="mb-4 grid gap-3">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-xl bg-s2 text-acct">
-          <TriangleAlert className="size-6" aria-hidden="true" />
-        </span>
-        <div>
-          <h2 className="text-[20px] font-bold">Cosa migliorare</h2>
-          <p className="text-sm text-mut">Dalle tue partite analizzate, in ordine di importanza.</p>
-        </div>
-      </div>
-      <ol className="grid gap-2">
-        {righe.map((p, i) => (
-          <li key={p.testo}>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-s2 p-3">
-              <b className="grid size-7 shrink-0 place-items-center rounded-full bg-s3 text-[13px]">{i + 1}</b>
-              <span className="min-w-0 flex-1 text-[15px]">{p.testo}</span>
-              {p.lezione && (
-                <Link to={p.lezione.percorso} className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[var(--acc)] px-3 text-sm font-semibold text-acc-ink">
-                  Allenati <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </Card>
-  )
-}
-
 /** Gli obiettivi di oggi del piano settimanale. */
 function PianoDiOggi() {
   useEffect(() => {
@@ -291,24 +257,3 @@ function PianoDiOggi() {
 }
 
 /** I tuoi punti forti, secondo Franci. */
-function ResocontoFranci({ r }: { r: Resoconto }) {
-  return (
-    <Card className="mb-4 grid gap-3">
-      <div className="flex items-center gap-3">
-        <Robot dimensione={40} />
-        <div>
-          <h2 className="text-[20px] font-bold">I tuoi punti forti</h2>
-          <p className="text-sm text-mut">Secondo Franci, dalle tue partite.</p>
-        </div>
-      </div>
-      <ul className="grid gap-1.5 text-[15px]">
-        {r.forti.slice(0, 3).map((p) => (
-          <li key={p.testo} className="flex gap-2">
-            <ThumbsUp className="mt-0.5 size-4 shrink-0 text-acct" aria-hidden="true" />
-            {p.testo}
-          </li>
-        ))}
-      </ul>
-    </Card>
-  )
-}
