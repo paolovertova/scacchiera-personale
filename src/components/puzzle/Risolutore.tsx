@@ -407,7 +407,7 @@ export function Risolutore({
               <CheckCircle2 className="size-5" aria-hidden="true" /> Anche questa mossa vince: Stockfish la approva.
             </p>
           )}
-          {stato === 'mostrata' && <p className="font-semibold">Ecco la soluzione. Questo puzzle tornerà presto.</p>}
+          {stato === 'mostrata' && <p className="font-semibold">{puzzle.partitaId ? 'Ecco la soluzione. Questo puzzle tornerà presto.' : 'Ecco la soluzione.'}</p>}
           {fine && spiegazione.length > 0 && (
             <div className="text-sm">
               <p className="font-semibold">

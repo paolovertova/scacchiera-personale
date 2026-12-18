@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Punti } from '../components/puzzle/Punti'
 import { Risolutore, type EsitoPuzzle } from '../components/puzzle/Risolutore'
+import { SchedaPunteggio, SessionePunteggio } from '../components/puzzle/PuzzlePunteggio'
 import { Bottone, classiBottone } from '../components/ui/Bottone'
 import { Card } from '../components/ui/Card'
 import { IntestazionePagina } from '../components/ui/IntestazionePagina'
@@ -45,6 +46,7 @@ export default function Puzzle() {
     impostaSessione(s)
   }
   const [preparo, setPreparo] = useState(true)
+  const [aPunteggio, setAPunteggio] = useState(false)
   const [params, setParams] = useSearchParams()
   // Dalle statistiche: /puzzle?tema=forchetta preseleziona il tema
   const [filtroTemi, setFiltroTemi] = useState<string[]>(() => (params.get('tema') ? [params.get('tema')!] : []))
@@ -85,6 +87,13 @@ export default function Puzzle() {
   })
 
   if (sessione) return <SessioneInCorso sessione={sessione} setSessione={setSessione} />
+  if (aPunteggio)
+    return (
+      <>
+        <IntestazionePagina titolo="Puzzle a punteggio" sottotitolo="Puzzle di Lichess, sempre vicini al tuo livello." />
+        <SessionePunteggio onEsci={() => setAPunteggio(false)} />
+      </>
+    )
 
   if (tutti === undefined) return <IntestazionePagina titolo="Puzzle" sottotitolo="Esercizi creati dai tuoi errori, con ripasso a intervalli." />
 
@@ -95,6 +104,7 @@ export default function Puzzle() {
         <div className="mb-4">
           <Punti />
         </div>
+        <SchedaPunteggio onGioca={() => setAPunteggio(true)} />
         <StatoVuoto
           titolo={preparo ? 'Preparo i puzzle…' : 'Ancora nessun puzzle'}
           testo="Analizza le tue partite: ogni errore, errore grave e occasione persa diventa un puzzle da risolvere. Serve sapere con che colore giocavi."
@@ -118,6 +128,7 @@ export default function Puzzle() {
       <div className="mb-4">
         <Punti />
       </div>
+      <SchedaPunteggio onGioca={() => setAPunteggio(true)} />
       <Card className="mb-4 grid gap-3 sm:flex sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">Difficoltà</h2>
