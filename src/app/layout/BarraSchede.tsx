@@ -7,7 +7,7 @@ export function BarraSchede() {
   return (
     <nav
       aria-label="Sezioni"
-      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-7 border-t border-line bg-s1/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-line bg-s1/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
       {VOCI_NAV.map(({ percorso, nome, icona: Icona }) => (
         <NavLink

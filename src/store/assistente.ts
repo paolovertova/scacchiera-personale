@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { useEffect } from 'react'
 import { db } from '../db/db'
-import type { ContestoAssistente } from '../lib/assistente/contesto'
+import { CON_GRAFICO, type ContestoAssistente, type IdDomanda } from '../lib/assistente/contesto'
+import { estraiGrafici, graficiDaDomanda } from '../lib/assistente/grafici'
 import { chiediGemini, ErroreGemini, modelloValido, type Messaggio } from '../lib/assistente/gemini'
 import { rispostaRegole, type Valuta } from '../lib/assistente/rispondi'
 import { Motore } from '../lib/motore/motore'
@@ -102,8 +103,13 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
     const { chiaveGemini, modelloGemini } = useImpostazioni.getState()
     const contesto = get().contesto
     let risposta: string
+    let grafici: string[] = []
     try {
-      if (id === 'allenare' || id === 'forti') {
+      const conGrafico = id ? CON_GRAFICO[id as IdDomanda] : undefined
+      if (conGrafico) {
+        risposta = conGrafico.testo
+        grafici = conGrafico.grafici
+      } else if (id === 'allenare' || id === 'forti') {
         // dai dati delle tue partite: punti deboli (con la lezione giusta) e punti forti
         const [partite, analisi, puzzle] = await Promise.all([db.partite.toArray(), db.analisi.toArray(), db.puzzle.toArray()])
         const r = calcolaResoconto(partite, new Map(analisi.map((a) => [a.partitaId, a])), puzzle)
@@ -116,7 +122,13 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
           contesto?.fen ? valuta(contesto.fen).catch(() => null) : null,
           profiloAttuale().catch(() => undefined),
         ])
-        risposta = await chiediGemini({ chiave: chiaveGemini, modello: modelloValido(modelloGemini), domanda: testo, contesto, linee, storia, profilo: chiSono })
+        const r = estraiGrafici(await chiediGemini({ chiave: chiaveGemini, modello: modelloValido(modelloGemini), domanda: testo, contesto, linee, storia, profilo: chiSono }))
+        risposta = r.testo
+        // se chiedi un grafico e Gemini non l'ha messo, lo aggiunge l'app
+        grafici = r.grafici.length ? r.grafici : /grafic|andament|fammi vedere|mostrami/i.test(testo) ? graficiDaDomanda(testo) : []
+      } else if (graficiDaDomanda(testo).length) {
+        risposta = 'Ecco:'
+        grafici = graficiDaDomanda(testo)
       } else {
         risposta =
           'Per rispondere a domande scritte liberamente mi serve una chiave gratuita di Google Gemini (Impostazioni → Allenatore). Intanto puoi usare le domande pronte qui sotto.'
@@ -124,8 +136,8 @@ export const useAssistente = create<StatoAssistente>()((set, get) => ({
     } catch (e) {
       risposta = e instanceof ErroreGemini ? e.message : 'Ops, qualcosa è andato storto. Riprova tra un attimo.'
     }
-    set({ messaggi: [...get().messaggi, { da: 'alfio' as const, testo: risposta }].slice(-40), pensa: false })
-    if (useImpostazioni.getState().allenatoreVoce) parla(risposta)
+    set({ messaggi: [...get().messaggi, { da: 'alfio' as const, testo: risposta, ...(grafici.length ? { grafici } : {}) }].slice(-40), pensa: false })
+    if (useImpostazioni.getState().allenatoreVoce && risposta) parla(risposta)
   },
 }))
 

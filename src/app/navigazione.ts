@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, CalendarCheck, GraduationCap, Home, ListChecks, Puzzle, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarCheck, GraduationCap, Home, ListChecks, Puzzle, type LucideIcon } from 'lucide-react'
 
 export interface VoceNav {
   percorso: string
@@ -14,5 +14,4 @@ export const VOCI_NAV: VoceNav[] = [
   { percorso: '/puzzle', nome: 'Puzzle', icona: Puzzle },
   { percorso: '/aperture', nome: 'Aperture', icona: BookOpen },
   { percorso: '/impara', nome: 'Impara', icona: GraduationCap },
-  { percorso: '/statistiche', nome: 'Statistiche', icona: BarChart3 },
 ]

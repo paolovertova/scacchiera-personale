@@ -7,6 +7,7 @@ import { domandePronte } from '../../lib/assistente/contesto'
 import { PRESENTAZIONE } from '../../lib/assistente/rispondi'
 import { useAssistente } from '../../store/assistente'
 import { useImpostazioni } from '../../store/impostazioni'
+import { GraficoFranci } from './GraficoFranci'
 import { Robot } from './Robot'
 
 /** Il robottino allenatore: un pulsante sempre presente, un fumetto quando parla, la chat quando lo apri. */
@@ -74,8 +75,11 @@ export function Assistente() {
               </Nuvola>
             )}
             {messaggi.map((m, i) => (
-              <Nuvola key={i} da={m.da}>
+              <Nuvola key={i} da={m.da} largo={!!m.grafici?.length}>
                 {m.testo}
+                {m.grafici?.map((g) => (
+                  <GraficoFranci key={g} id={g} />
+                ))}
               </Nuvola>
             ))}
             {pensa && (
@@ -156,15 +160,16 @@ export function Assistente() {
   )
 }
 
-function Nuvola({ da, children }: { da: 'io' | 'alfio'; children: React.ReactNode }) {
+function Nuvola({ da, children, largo = false }: { da: 'io' | 'alfio'; children: React.ReactNode; largo?: boolean }) {
   return (
-    <p
+    <div
       className={clsx(
         'max-w-[88%] rounded-2xl px-3 py-2 text-[14px] leading-snug whitespace-pre-line',
         da === 'io' ? 'justify-self-end rounded-br-md bg-acc text-acc-ink' : 'justify-self-start rounded-bl-md bg-s2',
+        largo && 'w-full max-w-full',
       )}
     >
       {children}
-    </p>
+    </div>
   )
 }
