@@ -14,6 +14,7 @@ import { db, type Fase, type Puzzle as TPuzzle } from '../db/db'
 import { formattaData } from '../lib/partite/formato'
 import { creaPuzzleMancanti, registraTentativo } from '../lib/puzzle/archivio'
 import { descriviIntervallo } from '../lib/puzzle/sm2'
+import { NOMI_LIVELLO, nuovoLivello, ordinaPerLivello, perLivello, type LivelloPuzzle } from '../lib/puzzle/difficolta'
 import { NOMI_TEMI, type Tema } from '../lib/spiegazioni/spiega'
 import { useImpostazioni } from '../store/impostazioni'
 
@@ -35,6 +36,8 @@ let sessioneSalvata: Sessione | null = null
 /** Puzzle creati dai miei errori: sessione del giorno (ripetizione spaziata) e allenamento libero con filtri. */
 export default function Puzzle() {
   const perSessione = useImpostazioni((s) => s.puzzlePerSessione)
+  const livello = useImpostazioni((s) => s.livelloPuzzle)
+  const imposta = useImpostazioni((s) => s.imposta)
   const tutti = useLiveQuery(() => db.puzzle.toArray(), [])
   const [sessione, impostaSessione] = useState<Sessione | null>(() => sessioneSalvata)
   const setSessione = (s: Sessione | null) => {
@@ -67,10 +70,11 @@ export default function Puzzle() {
     [tutti, filtroFase, filtroTemi],
   )
 
+  // i puzzle si accorciano secondo la difficoltà scelta (al facile basta la prima mossa)
   function avvia(titolo: string, elenco: TPuzzle[]) {
-    if (elenco.length) setSessione({ titolo, elenco, pos: 0, esiti: [], ripasso: new Set() })
+    if (elenco.length) setSessione({ titolo, elenco: elenco.map((p) => perLivello(p, livello)), pos: 0, esiti: [], ripasso: new Set() })
   }
-  const avviaOggi = () => avvia('Sessione di oggi', daRipassare.slice(0, perSessione))
+  const avviaOggi = () => avvia('Sessione di oggi', ordinaPerLivello(daRipassare, livello).slice(0, perSessione))
 
   // Dalla pagina Oggi: /puzzle?avvia=oggi
   useEffect(() => {
@@ -114,6 +118,18 @@ export default function Puzzle() {
       <div className="mb-4">
         <Punti />
       </div>
+      <Card className="mb-4 grid gap-3 sm:flex sm:items-center sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">Difficoltà</h2>
+          <p className="text-sm text-mut">{livello === 1 ? 'Basta trovare la prima mossa giusta, e prima i puzzle più semplici.' : livello === 2 ? 'Fino a due mosse giuste di fila.' : 'Tutta la soluzione, e prima i puzzle più duri.'}</p>
+        </div>
+        <Segmentato<'1' | '2' | '3'>
+          etichetta="Difficoltà dei puzzle"
+          valore={String(livello) as '1' | '2' | '3'}
+          onCambia={(v) => imposta('livelloPuzzle', Number(v) as LivelloPuzzle)}
+          opzioni={([1, 2, 3] as const).map((l) => ({ valore: String(l) as '1' | '2' | '3', etichetta: NOMI_LIVELLO[l] }))}
+        />
+      </Card>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Card className="grid content-start gap-4">
           <div className="flex items-center gap-3">
@@ -195,12 +211,43 @@ export default function Puzzle() {
               })}
             </div>
           )}
-          <Bottone onClick={() => avvia('Allenamento libero', mescola(filtrati).slice(0, perSessione))} disabled={!filtrati.length}>
+          <Bottone onClick={() => avvia('Allenamento libero', ordinaPerLivello(mescola(filtrati), livello).slice(0, perSessione))} disabled={!filtrati.length}>
             <IconaPuzzle aria-hidden="true" /> Allenati ({Math.min(filtrati.length, perSessione)} di {filtrati.length})
           </Bottone>
         </Card>
       </div>
     </>
+  )
+}
+
+/** Dopo un puzzle: com'era? Facile alza la difficoltà dei prossimi, difficile la abbassa. */
+function ComEra() {
+  const livello = useImpostazioni((s) => s.livelloPuzzle)
+  const imposta = useImpostazioni((s) => s.imposta)
+  const [detto, setDetto] = useState<string | null>(null)
+  const scegli = (com: 'facile' | 'giusto' | 'difficile') => {
+    const nuovo = nuovoLivello(livello, com)
+    imposta('livelloPuzzle', nuovo)
+    setDetto(nuovo === livello ? `Resto a ${NOMI_LIVELLO[nuovo].toLowerCase()}.` : `Dal prossimo puzzle: ${NOMI_LIVELLO[nuovo].toLowerCase()}.`)
+  }
+  return (
+    <Card className="mx-auto mt-3 grid max-w-lg gap-2 text-center">
+      <p className="font-semibold">Com’era questo puzzle?</p>
+      {detto ? (
+        <p className="text-sm text-mut" role="status">
+          {detto}
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {(['facile', 'giusto', 'difficile'] as const).map((c) => (
+            <Bottone key={c} piccolo onClick={() => scegli(c)}>
+              {c === 'facile' ? 'Facile' : c === 'giusto' ? 'Giusto' : 'Difficile'}
+            </Bottone>
+          ))}
+        </div>
+      )}
+      <p className="text-[13px] text-mut">Difficoltà attuale: {NOMI_LIVELLO[livello].toLowerCase()}</p>
+    </Card>
   )
 }
 
@@ -279,6 +326,7 @@ function SessioneInCorso({ sessione, setSessione }: { sessione: Sessione; setSes
         testoProssimo={sessione.pos + 1 >= sessione.elenco.length && !(ultimo && !ultimo.risolto && !sessione.ripasso.has(corrente.id)) ? 'Fine' : 'Prossimo'}
       />
       {ultimo && ultimo.giorni > 0 && <p className="mt-3 text-center text-[13px] text-mut">Questo puzzle tornerà {descriviIntervallo(ultimo.giorni)}.</p>}
+      {ultimo && <ComEra />}
     </>
   )
 }

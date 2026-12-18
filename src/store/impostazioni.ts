@@ -18,6 +18,8 @@ export interface Impostazioni {
   usernameLichess: string
   profondita: number
   puzzlePerSessione: number
+  /** Difficoltà dei puzzle: 1 facile (basta la prima mossa), 2 media, 3 difficile. */
+  livelloPuzzle: 1 | 2 | 3
   soloValutate: boolean
   /** Scarica e analizza da solo le partite nuove. */
   analisiAutomatica: boolean
@@ -42,6 +44,7 @@ export const PREDEFINITE: Impostazioni = {
   usernameLichess: '',
   profondita: 15,
   puzzlePerSessione: 10,
+  livelloPuzzle: 1,
   soloValutate: false,
   analisiAutomatica: true,
   allenatore: true,
