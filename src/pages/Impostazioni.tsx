@@ -170,6 +170,11 @@ export default function Impostazioni() {
               </Bottone>
             </div>
           </Sezione>
+
+          <p className="px-1 text-xs text-mut">
+            Foto del gattino Franci: «Closeup of Orange Kitten», da{' '}
+            <a className="underline" href="https://commons.wikimedia.org/wiki/File:Closeup_of_Orange_Kitten.jpg" target="_blank" rel="noreferrer">Wikimedia Commons</a>, pubblico dominio (CC0).
+          </p>
         </div>
       </div>
     </>
