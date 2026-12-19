@@ -106,24 +106,30 @@ h3 {
   display: none;
 }
 
-/* Franci, il gattino allenatore (foto) */
-.gatto-parla::after {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  border-radius: 50%;
-  border: 2px solid #f4a259;
-  animation: gatto-parla 0.9s infinite ease-out;
-  pointer-events: none;
+/* Franci, il gattino allenatore */
+.robot-occhi {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: robot-sbatte 5s infinite;
 }
-@keyframes gatto-parla {
-  from { opacity: 0.9; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.25); }
+@keyframes robot-sbatte {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
 }
-.gatto-pensa { animation: gatto-pensa 1.2s infinite alternate ease-in-out; }
-@keyframes gatto-pensa {
-  from { transform: rotate(-6deg); }
-  to { transform: rotate(6deg); }
+.robot-bocca {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: robot-parla 0.35s infinite alternate;
+}
+@keyframes robot-parla {
+  from { transform: scaleY(0.3); }
+  to { transform: scaleY(1); }
+}
+.gatto-orecchie { transform-box: fill-box; transform-origin: 50% 100%; }
+.gatto-pensa .gatto-orecchie { animation: gatto-orecchie 0.5s infinite alternate ease-in-out; }
+@keyframes gatto-orecchie {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
 }
 .robot-salta { animation: robot-salta 0.6s ease-out 2; }
 @keyframes robot-salta {
@@ -147,5 +153,5 @@ h3 {
   50% { opacity: 1; transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gatto-parla::after, .gatto-pensa, .robot-salta, .fumetto-alfio, .punto-pensa { animation: none; }
+  .robot-occhi, .robot-bocca, .robot-salta, .fumetto-alfio, .punto-pensa, .gatto-pensa .gatto-orecchie { animation: none; }
 }

@@ -16,7 +16,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['franci.webp', 'icone/apple-touch-icon.png', 'icone/icona-192.png'],
+      includeAssets: ['icona.svg', 'icone/apple-touch-icon.png'],
       manifest: {
         name: 'Scacchiera Personale',
         short_name: 'Scacchiera',
