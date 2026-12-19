@@ -10,7 +10,7 @@ import { useImpostazioni } from '../../store/impostazioni'
 import { GraficoFranci } from './GraficoFranci'
 import { Robot } from './Robot'
 
-/** Il robottino allenatore: un pulsante sempre presente, un fumetto quando parla, la chat quando lo apri. */
+/** Il gattino allenatore: un pulsante sempre presente, un fumetto quando parla, la chat quando lo apri. */
 export function Assistente() {
   const { aperto, apri, messaggi, fumetto, chiudiFumetto, pensa, chiedi, contesto, svuota } = useAssistente()
   const { allenatore, chiaveGemini, allenatoreVoce, imposta } = useImpostazioni()

@@ -37,10 +37,10 @@ export function PannelloAllenatore() {
       <div className="flex items-center gap-3 py-2.5">
         <Robot dimensione={40} />
         <p className="text-sm text-mut">
-          Franci ti segue in tutta l’app: tocca il robottino in basso a destra per fargli domande sulla posizione, sulle aperture o sui tuoi errori.
+          Franci ti segue in tutta l’app: tocca il gattino in basso a destra per fargli domande sulla posizione, sulle aperture o sui tuoi errori.
         </p>
       </div>
-      <Interruttore etichetta="Mostra Franci" descrizione="Il robottino in basso a destra" attivo={s.allenatore} onCambia={(v) => s.imposta('allenatore', v)} />
+      <Interruttore etichetta="Mostra Franci" descrizione="Il gattino in basso a destra" attivo={s.allenatore} onCambia={(v) => s.imposta('allenatore', v)} />
       <Interruttore
         etichetta="Commenta da solo"
         descrizione="Saluti, indizi dopo due errori, minacce durante le partite"
